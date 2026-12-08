@@ -1,6 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models.dart';
+import 'badges.dart';
 import 'offline.dart';
 
 /// Données de l'agenda (répétitions, prestations, réponses et présences).
@@ -46,7 +47,7 @@ class SupabaseAgenda implements AgendaBackend {
     final summaries = {
       for (final c in (r[1] as List).cast<Map<String, dynamic>>()) c['event_id'] as String: EventSummary.fromMap(c),
     };
-    return (r[0] as List)
+    final events = (r[0] as List)
         .cast<Map<String, dynamic>>()
         .map((m) {
           final e = ChoirEvent.fromMap(m);
@@ -60,6 +61,8 @@ class SupabaseAgenda implements AgendaBackend {
           );
         })
         .toList();
+    Badges.updateAgenda(events);
+    return events;
   }
 
   @override

@@ -6,6 +6,8 @@ class AppColors {
   static const anthraciteLight = Color(0xFF3A4049);
   static const gold = Color(0xFFC9A227);
   static const goldLight = Color(0xFFE8CF7A);
+  /// Pastilles du menu (nombre de nouveautés) et mention « Nouveau ».
+  static const badgeRed = Color(0xFFE53935);
   static const ivory = Color(0xFFF7F3EE);
   static const night = Color(0xFF121417);
   static const nightSurface = Color(0xFF1C1F24);
