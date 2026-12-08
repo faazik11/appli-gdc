@@ -134,7 +134,10 @@ class SongRow extends StatelessWidget {
   final Category? category;
   final VoidCallback onTap;
 
-  const SongRow({super.key, required this.song, required this.category, required this.onTap});
+  /// Ajouté depuis la dernière visite de l'onglet Chants.
+  final bool isNew;
+
+  const SongRow({super.key, required this.song, required this.category, required this.onTap, this.isNew = false});
 
   @override
   Widget build(BuildContext context) {
@@ -159,6 +162,14 @@ class SongRow extends StatelessWidget {
           ),
           const SizedBox(width: 14),
           Expanded(child: Text(song.title, maxLines: 2, overflow: TextOverflow.ellipsis, style: theme.textTheme.bodyLarge)),
+          if (isNew)
+            Container(
+              margin: const EdgeInsets.only(left: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+              decoration: BoxDecoration(color: AppColors.badgeRed, borderRadius: BorderRadius.circular(10)),
+              child: const Text('Nouveau',
+                  style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600)),
+            ),
           if (song.hasYoutube)
             const Padding(
                 padding: EdgeInsets.only(left: 10),

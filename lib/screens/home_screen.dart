@@ -7,6 +7,7 @@ import '../models.dart';
 import '../platform/pick_file.dart';
 import '../services/agenda.dart';
 import '../services/appearance.dart';
+import '../services/badges.dart';
 import '../services/errors.dart';
 import '../services/file_store.dart';
 import '../services/offline.dart';
@@ -89,15 +90,58 @@ class _HomeScreenState extends State<HomeScreen> {
   int? _categoryFilter;
   String _query = '';
 
+  /// Dernière visite de l'onglet Chants sur ce téléphone (pour la pastille) et chants marqués « Nouveau ».
+  DateTime? _songsSeenAt;
+  final Set<String> _newSongIds = {};
+
   @override
   void initState() {
     super.initState();
     _tab = _tabs[widget.initialTab.clamp(0, _tabs.length - 1)];
+    Badges.agenda.addListener(_badgesChanged);
+    Badges.songsSeenAt().then((at) {
+      if (!mounted) return;
+      setState(() => _songsSeenAt = at);
+      if (_inSongs) _markSongsSeen();
+    });
     _load();
     PushService.refresh();
   }
 
+  @override
+  void dispose() {
+    Badges.agenda.removeListener(_badgesChanged);
+    super.dispose();
+  }
+
+  void _badgesChanged() {
+    if (mounted) setState(() {});
+  }
+
+  bool get _inSongs => _tab == _Tab.songs || _tab == _Tab.booklets;
+
+  int get _newSongsCount {
+    final seen = _songsSeenAt;
+    if (seen == null) return 0;
+    return _data.songs.where((s) => s.createdAt != null && s.createdAt!.isAfter(seen)).length;
+  }
+
+  /// Onglet Chants ouvert : les nouveaux chants gardent leur mention « Nouveau » et la pastille s'efface.
+  void _markSongsSeen() {
+    final seen = _songsSeenAt;
+    if (seen == null || _newSongsCount == 0) return;
+    setState(() {
+      _newSongIds.addAll(_data.songs.where((s) => s.createdAt != null && s.createdAt!.isAfter(seen)).map((s) => s.id));
+      _songsSeenAt = DateTime.now().toUtc();
+    });
+    Badges.markSongsSeen(_data.songs).then((at) {
+      if (mounted) _songsSeenAt = at;
+    });
+  }
+
   Future<void> _load() async {
+    // Lire l'agenda met à jour la pastille des réponses manquantes.
+    _agenda.events().then((_) {}, onError: (_) {});
     try {
       final data = await widget.load();
       if (!mounted) return;
@@ -106,6 +150,7 @@ class _HomeScreenState extends State<HomeScreen> {
         _loading = false;
         _error = null;
       });
+      if (_inSongs) _markSongsSeen();
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -321,20 +366,40 @@ class _HomeScreenState extends State<HomeScreen> {
     final destinations = [
       for (final t in _tabs)
         switch (t) {
-          _Tab.home => (Icons.home_outlined, Icons.home_rounded, 'Accueil'),
-          _Tab.songs => (Icons.library_music_outlined, Icons.library_music_rounded, 'Chants'),
-          _Tab.agenda => (Icons.event_outlined, Icons.event_rounded, 'Agenda'),
-          _Tab.booklets => (Icons.menu_book_outlined, Icons.menu_book_rounded, 'Livrets'), // dans l'onglet Chants
-          _Tab.recordings => (Icons.video_library_outlined, Icons.video_library_rounded, wide ? 'Enregistrements' : 'Enreg.'),
-          _Tab.inventory => (Icons.inventory_2_outlined, Icons.inventory_2_rounded, 'Inventaire'),
+          _Tab.home => (Icons.home_outlined, Icons.home_rounded, 'Accueil', t),
+          _Tab.songs => (Icons.library_music_outlined, Icons.library_music_rounded, 'Chants', t),
+          _Tab.agenda => (Icons.event_outlined, Icons.event_rounded, 'Agenda', t),
+          _Tab.booklets => (Icons.menu_book_outlined, Icons.menu_book_rounded, 'Livrets', t), // dans l'onglet Chants
+          _Tab.recordings => (Icons.video_library_outlined, Icons.video_library_rounded, wide ? 'Enregistrements' : 'Enreg.', t),
+          _Tab.inventory => (Icons.inventory_2_outlined, Icons.inventory_2_rounded, 'Inventaire', t),
         },
     ];
     // Les livrets sont dans l'onglet Chants.
     final index = _tabs.indexOf(_tab == _Tab.booklets ? _Tab.songs : _tab);
-    void select(int i) => setState(() {
-          _tab = _tabs[i];
-          if (_tab == _Tab.songs && i != index) _categoryFilter = null;
-        });
+    void select(int i) {
+      setState(() {
+        _tab = _tabs[i];
+        if (_tab == _Tab.songs && i != index) _categoryFilter = null;
+      });
+      if (_inSongs) _markSongsSeen();
+    }
+
+    // Pastille rouge avec un chiffre, cachée quand il n'y a rien.
+    int badgeOf(_Tab t) => switch (t) {
+          _Tab.songs => _inSongs ? 0 : _newSongsCount,
+          _Tab.agenda => Badges.agenda.value,
+          _ => 0,
+        };
+    Widget icon(_Tab t, IconData data) {
+      final n = badgeOf(t);
+      return Badge.count(
+        count: n,
+        isLabelVisible: n > 0,
+        backgroundColor: AppColors.badgeRed,
+        textColor: Colors.white,
+        child: Icon(data),
+      );
+    }
 
     final fab = _fab();
     final page = Column(children: [
@@ -384,7 +449,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 : const Padding(padding: EdgeInsets.symmetric(vertical: 20), child: AppLogo(size: 48)),
             destinations: [
               for (final d in destinations)
-                NavigationRailDestination(icon: Icon(d.$1), selectedIcon: Icon(d.$2), label: Text(d.$3)),
+                NavigationRailDestination(icon: icon(d.$4, d.$1), selectedIcon: icon(d.$4, d.$2), label: Text(d.$3)),
             ],
           )),
           const VerticalDivider(width: 1),
@@ -400,7 +465,7 @@ class _HomeScreenState extends State<HomeScreen> {
         onDestinationSelected: select,
         destinations: [
           for (final d in destinations)
-            NavigationDestination(icon: Icon(d.$1), selectedIcon: Icon(d.$2), label: d.$3),
+            NavigationDestination(icon: icon(d.$4, d.$1), selectedIcon: icon(d.$4, d.$2), label: d.$3),
         ],
       ),
     );
@@ -590,7 +655,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final columns = width >= 900 ? 4 : 2;
 
     Widget rows(List<Song> list) => Column(children: [
-          for (final s in list) SongRow(song: s, category: _categoryOf(s), onTap: () => _openSong(s)),
+          for (final s in list)
+            SongRow(song: s, category: _categoryOf(s), isNew: _newSongIds.contains(s.id), onTap: () => _openSong(s)),
         ]);
 
     return RefreshIndicator(
@@ -651,6 +717,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
               ),
+              if (_newSongIds.isNotEmpty) ...[
+                SectionHeader(_newSongIds.length == 1 ? 'Nouveau chant' : 'Nouveaux chants'),
+                rows(_data.songs.where((s) => _newSongIds.contains(s.id)).toList()),
+              ],
               FutureBuilder<ChoirEvent?>(
                 future: _nextWithSongs,
                 builder: (context, snap) {
