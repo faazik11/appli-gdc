@@ -1,5 +1,5 @@
 // Envoi des notifications sur les téléphones (Web Push).
-// Appelé par la base : nouvel événement, nouvelle annonce, nouveau chant (au choix), tâches, et toutes les heures pour les rappels.
+// Appelé par la base : nouvel événement, nouvelle annonce, nouveau chant (au choix), tâches, et toutes les 15 minutes pour les rappels.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 
@@ -168,40 +168,64 @@ async function taskReminders(tomorrow: string) {
   return sent;
 }
 
+/** Appelé toutes les 15 minutes. */
 async function reminders(force: boolean) {
   const now = new Date();
   const today = paris(now);
-  if (!force && today.hour !== 18) return 0;
   const { data: events } = await db.from("events").select("*, event_participants(profile_id, response)")
     .gte("starts_at", now.toISOString())
     .lte("starts_at", new Date(now.getTime() + 4 * 86400000).toISOString());
   const all = await members();
   let sent = 0;
   const dayIn = (n: number) => paris(new Date(now.getTime() + n * 86400000)).day;
+  const evening = force || today.hour === 20;
   for (const e of events ?? []) {
     const start = new Date(e.starts_at);
     const day = paris(start).day;
     const parts = (e.event_participants ?? []) as { profile_id: string; response: string | null }[];
-    // Veille : tout le monde sauf ceux qui ont dit qu'ils seraient absents
-    if (day === dayIn(1) && (await once(e.id, "veille"))) {
-      const absent = new Set(parts.filter((p) => p.response === "absent").map((p) => p.profile_id));
+    const absent = new Set(parts.filter((p) => p.response === "absent").map((p) => p.profile_id));
+    const answered = new Set(parts.filter((p) => p.response).map((p) => p.profile_id));
+    const where = `${e.location ? ` · ${e.location}` : ""}`;
+    // 1 h avant : tout le monde sauf les absents (envoyé entre ~50 et ~65 min avant)
+    const minutes = (start.getTime() - now.getTime()) / 60000;
+    if (minutes > 30 && minutes <= 67 && (await once(e.id, "1h"))) {
       sent += await send(all.filter((m) => !absent.has(m)), {
-        title: e.kind === "prestation" ? `Demain : ${eventName(e)}` : "Répétition demain",
-        body: `${timeLabel(start)}${e.location ? ` · ${e.location}` : ""}${e.notes ? ` · ${e.notes}` : ""}`.slice(0, 180),
+        title: `Dans 1 h : ${eventName(e)}`,
+        body: `${timeLabel(start)}${where}`.slice(0, 180),
+        tag: `1h-${e.id}`,
+      });
+    }
+    if (!evening) continue;
+    // Veille à 20 h : tout le monde sauf les absents.
+    // Pour une prestation, ceux qui n'ont pas répondu reçoivent la dernière relance à la place.
+    if (day === dayIn(1) && (await once(e.id, "veille"))) {
+      const isPresta = e.kind === "prestation";
+      const silent = isPresta ? all.filter((m) => !answered.has(m)) : [];
+      const silentSet = new Set(silent);
+      sent += await send(all.filter((m) => !absent.has(m) && !silentSet.has(m)), {
+        title: isPresta ? `Demain : ${eventName(e)}` : "Répétition demain",
+        body: `${timeLabel(start)}${where}${e.notes ? ` · ${e.notes}` : ""}`.slice(0, 180),
+        tag: `veille-${e.id}`,
+      });
+      sent += await send(silent, {
+        title: `Demain : ${eventName(e)}, tu viens ?`,
+        body: `${timeLabel(start)}${where}. Tu n'as pas encore répondu : dis-le dans l'agenda.`.slice(0, 180),
         tag: `veille-${e.id}`,
       });
     }
-    // 3 jours avant une prestation : relance de ceux qui n'ont pas répondu
-    if (e.kind === "prestation" && day === dayIn(3) && (await once(e.id, "relance"))) {
-      const answered = new Set(parts.filter((p) => p.response).map((p) => p.profile_id));
-      sent += await send(all.filter((m) => !answered.has(m)), {
-        title: `${eventName(e)} : tu viens ?`,
-        body: `${dayLabel(start)} à ${timeLabel(start)}. Réponds dans l'agenda pour que les référents puissent s'organiser.`,
-        tag: `relance-${e.id}`,
-      });
+    // 3 et 2 jours avant une prestation, à 20 h : relance de ceux qui n'ont toujours pas répondu
+    for (const n of [3, 2]) {
+      if (e.kind === "prestation" && day === dayIn(n) && (await once(e.id, `relance-${n}`))) {
+        sent += await send(all.filter((m) => !answered.has(m)), {
+          title: `${eventName(e)} : tu viens ?`,
+          body: `${dayLabel(start)} à ${timeLabel(start)}. Réponds dans l'agenda pour que les référents puissent s'organiser.`,
+          tag: `relance-${e.id}`,
+        });
+      }
     }
   }
-  sent += await taskReminders(dayIn(1));
+  // Tâches : veille de la date limite, à 18 h (inchangé)
+  if (force || today.hour === 18) sent += await taskReminders(dayIn(1));
   return sent;
 }
 
