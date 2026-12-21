@@ -165,6 +165,17 @@ class _HomeScreenState extends State<HomeScreen> {
 
   bool get _canEdit => widget.profile.isEditor;
   List<Category> get _songCategories => _data.categories.where((c) => !c.isBooklets).toList();
+  /// Ordre des cases voulu par Rayan : Arabe, Français / Mariage, International.
+  static const _gridOrder = ['Chants Arabe', 'Chants Français', 'Chants Mariage', 'Chants International'];
+  List<Category> get _gridCategories {
+    int rank(Category c) {
+      final i = _gridOrder.indexOf(c.name);
+      return i < 0 ? _gridOrder.length : i;
+    }
+
+    return _songCategories..sort((a, b) => rank(a).compareTo(rank(b)));
+  }
+
   Category? _categoryOf(Song s) => _data.categories.where((c) => c.id == s.categoryId).firstOrNull;
   List<_Tab> get _tabs => [
         _Tab.home,
@@ -742,22 +753,29 @@ class _HomeScreenState extends State<HomeScreen> {
                 ]),
               )
             else if (!searching) ...[
+              if (rehearsal.isNotEmpty || _canEdit)
+                // « En répète » sur toute la largeur, les catégories en dessous.
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                  child: SizedBox(
+                    height: 96,
+                    child: CategoryCard(
+                      name: 'En répète',
+                      count: rehearsal.length,
+                      countLabel: 'chants',
+                      onTap: () => setState(() => _categoryFilter = _rehearsalFilter),
+                    ),
+                  ),
+                ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
                 child: GridView(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: columns, mainAxisSpacing: 12, crossAxisSpacing: 12, mainAxisExtent: 116),
                   children: [
-                    if (rehearsal.isNotEmpty || _canEdit)
-                      CategoryCard(
-                        name: 'En répète',
-                        count: rehearsal.length,
-                        countLabel: 'chants',
-                        onTap: () => setState(() => _categoryFilter = _rehearsalFilter),
-                      ),
-                    for (final c in _songCategories)
+                    for (final c in _gridCategories)
                       CategoryCard(
                         name: c.name,
                         count: _data.songs.where((s) => s.categoryId == c.id).length,
