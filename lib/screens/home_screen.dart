@@ -51,6 +51,9 @@ Future<LibraryData> _loadFromSupabase() async {
   return LibraryData(r[0] as List<Category>, r[1] as List<Song>, r[2] as List<Booklet>);
 }
 
+/// Filtre spécial : la case « En répète » (pas une vraie catégorie).
+const _rehearsalFilter = -1;
+
 enum _Tab { home, songs, agenda, recordings, booklets, inventory }
 
 class HomeScreen extends StatefulWidget {
@@ -668,10 +671,15 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _songsTab() {
     final theme = Theme.of(context);
-    final category = _songCategories.where((c) => c.id == _categoryFilter).firstOrNull;
+    final rehearsal = _data.songs.where((s) => s.inRehearsal).toList()
+      ..sort((a, b) => b.inRehearsalSince!.compareTo(a.inRehearsalSince!)); // dernier ajouté en premier
+    final inRehearsalView = _categoryFilter == _rehearsalFilter;
+    final category = inRehearsalView
+        ? Category(id: _rehearsalFilter, name: 'En répète')
+        : _songCategories.where((c) => c.id == _categoryFilter).firstOrNull;
     final searching = _query.isNotEmpty;
-    final songs = _data.songs
-        .where((s) => _categoryFilter == null || s.categoryId == _categoryFilter)
+    final songs = (inRehearsalView ? rehearsal : _data.songs)
+        .where((s) => _categoryFilter == null || inRehearsalView || s.categoryId == _categoryFilter)
         .where((s) =>
             !searching ||
             s.title.toLowerCase().contains(_query) ||
@@ -690,8 +698,6 @@ class _HomeScreenState extends State<HomeScreen> {
               onLongPress: _canEdit ? () => _toggleRehearsal(s) : null,
             ),
         ]);
-    final rehearsal = _data.songs.where((s) => s.inRehearsal).toList()
-      ..sort((a, b) => a.inRehearsalSince!.compareTo(b.inRehearsalSince!));
 
     return RefreshIndicator(
       onRefresh: () async {
@@ -729,15 +735,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const SizedBox(width: 10),
                   Expanded(child: Text(category.name, style: theme.textTheme.titleLarge)),
-                  Text('${songs.length}', style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                  if (inRehearsalView && _canEdit && rehearsal.isNotEmpty)
+                    TextButton(onPressed: _clearRehearsal, child: const Text('Vider'))
+                  else
+                    Text('${songs.length}', style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                 ]),
               )
             else if (!searching) ...[
-              if (rehearsal.isNotEmpty) ...[
-                SectionHeader('En répète',
-                    actionLabel: _canEdit ? 'Vider' : null, onAction: _canEdit ? _clearRehearsal : null),
-                rows(rehearsal),
-              ],
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
                 child: GridView(
@@ -746,6 +750,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: columns, mainAxisSpacing: 12, crossAxisSpacing: 12, mainAxisExtent: 116),
                   children: [
+                    if (rehearsal.isNotEmpty || _canEdit)
+                      CategoryCard(
+                        name: 'En répète',
+                        count: rehearsal.length,
+                        countLabel: 'chants',
+                        onTap: () => setState(() => _categoryFilter = _rehearsalFilter),
+                      ),
                     for (final c in _songCategories)
                       CategoryCard(
                         name: c.name,
@@ -780,9 +791,13 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 6),
               if (songs.isEmpty)
                 EmptyState(
-                  icon: Icons.search_off_rounded,
-                  title: 'Aucun chant trouvé',
-                  message: searching ? 'Essaie un autre mot.' : 'Cette catégorie est encore vide.',
+                  icon: inRehearsalView && !searching ? Icons.playlist_play_rounded : Icons.search_off_rounded,
+                  title: inRehearsalView && !searching ? 'Aucun chant en répète' : 'Aucun chant trouvé',
+                  message: searching
+                      ? 'Essaie un autre mot.'
+                      : inRehearsalView
+                          ? 'Ouvre un chant et touche l\'icône liste en haut, ou fais un appui long sur sa ligne.'
+                          : 'Cette catégorie est encore vide.',
                 )
               else
                 rows(songs),
