@@ -14,6 +14,7 @@ import '../services/offline.dart';
 import '../services/page_images.dart';
 import '../services/push_service.dart';
 import '../services/repository.dart';
+import '../services/song_search.dart';
 import '../services/tasks.dart';
 import '../services/workshop.dart';
 import '../theme.dart';
@@ -644,13 +645,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final theme = Theme.of(context);
     final category = _songCategories.where((c) => c.id == _categoryFilter).firstOrNull;
     final searching = _query.isNotEmpty;
-    final songs = _data.songs
-        .where((s) => _categoryFilter == null || s.categoryId == _categoryFilter)
-        .where((s) =>
-            !searching ||
-            s.title.toLowerCase().contains(_query) ||
-            s.tags.any((t) => t.toLowerCase().contains(_query)))
-        .toList();
+    // Titre en premier, puis les chants dont les paroles contiennent les mots cherchés.
+    final (songs, inLyrics) =
+        SongSearch.run(_data.songs.where((s) => _categoryFilter == null || s.categoryId == _categoryFilter), _query);
     final width = MediaQuery.sizeOf(context).width;
     final columns = width >= 900 ? 4 : 2;
 
@@ -675,7 +672,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   prefixIcon: const Icon(Icons.search_rounded),
                   hintText: category == null ? 'Rechercher un chant' : 'Rechercher dans ${category.name}',
                 ),
-                onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
+                onChanged: (v) => setState(() => _query = v.trim()),
               ),
             ),
             if (category != null)
@@ -739,14 +736,19 @@ class _HomeScreenState extends State<HomeScreen> {
             ],
             if (category != null || searching) ...[
               const SizedBox(height: 6),
-              if (songs.isEmpty)
+              if (songs.isEmpty && inLyrics.isEmpty)
                 EmptyState(
                   icon: Icons.search_off_rounded,
                   title: 'Aucun chant trouvé',
                   message: searching ? 'Essaie un autre mot.' : 'Cette catégorie est encore vide.',
                 )
-              else
+              else ...[
                 rows(songs),
+                if (inLyrics.isNotEmpty) ...[
+                  const SectionHeader('Dans les paroles'),
+                  rows(inLyrics),
+                ],
+              ],
             ],
           ]),
         ),

@@ -182,6 +182,7 @@ class _LyricsEditScreenState extends State<LyricsEditScreen> {
         originalPath: _originalPath,
         edits: Map.of(_edits),
         pdf: pdf,
+        lyricsText: lyricsPlainText(_pages, _edits),
         onProgress: (step) {
           if (mounted) setState(() => _busy = step);
         },

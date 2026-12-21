@@ -87,6 +87,9 @@ class Song {
   /// Note de départ enregistrée au micro (bucket « enregistrements »).
   final String? noteAudioPath;
 
+  /// Texte des paroles lu dans le PDF (pour la recherche). Vide pour un PDF scanné.
+  final String? lyricsText;
+
   const Song({
     required this.id,
     required this.title,
@@ -98,6 +101,7 @@ class Song {
     this.notes,
     this.createdAt,
     this.noteAudioPath,
+    this.lyricsText,
   });
 
   bool get hasPdf => lyricsPdfPath != null;
@@ -114,6 +118,7 @@ class Song {
         notes: notes,
         createdAt: createdAt,
         noteAudioPath: noteAudioPath,
+        lyricsText: lyricsText,
       );
   bool get hasYoutube => youtubeUrl != null;
   bool get hasAudio => audioPath != null;
@@ -129,6 +134,7 @@ class Song {
         notes: m['notes'] as String?,
         createdAt: m['created_at'] == null ? null : DateTime.parse(m['created_at'] as String),
         noteAudioPath: m['note_audio_path'] as String?,
+        lyricsText: m['lyrics_text'] as String?,
       );
 }
 

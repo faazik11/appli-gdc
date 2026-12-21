@@ -71,6 +71,7 @@ class Repository {
     List<String> tags = const [],
     String? lyricsPdfPath,
     String? audioPath,
+    String? lyricsText,
     bool notifyMembers = false,
   }) async {
     final data = {
@@ -81,6 +82,8 @@ class Repository {
       'tags': tags,
       'lyrics_pdf_path': lyricsPdfPath,
       'audio_path': audioPath,
+      // Texte de recherche : changé seulement avec un nouveau PDF (ou effacé avec lui).
+      if (lyricsText != null || lyricsPdfPath == null) 'lyrics_text': lyricsText,
     };
     if (id == null) {
       final row = await _db.from('songs').insert(data).select('id').single();
