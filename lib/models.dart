@@ -87,6 +87,9 @@ class Song {
   /// Note de départ enregistrée au micro (bucket « enregistrements »).
   final String? noteAudioPath;
 
+  /// Dans la playlist « En répète » depuis cette date (null = pas dans la liste).
+  final DateTime? inRehearsalSince;
+
   const Song({
     required this.id,
     required this.title,
@@ -98,7 +101,10 @@ class Song {
     this.notes,
     this.createdAt,
     this.noteAudioPath,
+    this.inRehearsalSince,
   });
+
+  bool get inRehearsal => inRehearsalSince != null;
 
   bool get hasPdf => lyricsPdfPath != null;
 
@@ -114,6 +120,7 @@ class Song {
         notes: notes,
         createdAt: createdAt,
         noteAudioPath: noteAudioPath,
+        inRehearsalSince: inRehearsalSince,
       );
   bool get hasYoutube => youtubeUrl != null;
   bool get hasAudio => audioPath != null;
@@ -129,6 +136,7 @@ class Song {
         notes: m['notes'] as String?,
         createdAt: m['created_at'] == null ? null : DateTime.parse(m['created_at'] as String),
         noteAudioPath: m['note_audio_path'] as String?,
+        inRehearsalSince: m['en_repete_depuis'] == null ? null : DateTime.parse(m['en_repete_depuis'] as String),
       );
 }
 

@@ -186,6 +186,32 @@ class _HomeScreenState extends State<HomeScreen> {
     ));
   }
 
+  /// Ajoute ou retire un chant de la playlist « En répète » (appui long sur la ligne).
+  Future<void> _toggleRehearsal(Song song) async {
+    final on = !song.inRehearsal;
+    final ok = await attempt(() => _repo.setInRehearsal(song.id, on));
+    if (!ok || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(on ? '« ${song.title} » ajouté à En répète' : '« ${song.title} » retiré de En répète')));
+    _load();
+  }
+
+  Future<void> _clearRehearsal() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Vider « En répète » ?'),
+        content: const Text('Les chants restent dans la bibliothèque, seule la liste est vidée.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Vider')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    if (await attempt(_repo.clearRehearsal)) _load();
+  }
+
   Future<void> _openSongForm({Song? song, int? categoryId}) async {
     final saved = await Navigator.of(context).push<bool>(MaterialPageRoute(
       builder: (_) => SongFormScreen(categories: _songCategories, song: song, initialCategoryId: categoryId),
@@ -656,8 +682,16 @@ class _HomeScreenState extends State<HomeScreen> {
 
     Widget rows(List<Song> list) => Column(children: [
           for (final s in list)
-            SongRow(song: s, category: _categoryOf(s), isNew: _newSongIds.contains(s.id), onTap: () => _openSong(s)),
+            SongRow(
+              song: s,
+              category: _categoryOf(s),
+              isNew: _newSongIds.contains(s.id),
+              onTap: () => _openSong(s),
+              onLongPress: _canEdit ? () => _toggleRehearsal(s) : null,
+            ),
         ]);
+    final rehearsal = _data.songs.where((s) => s.inRehearsal).toList()
+      ..sort((a, b) => a.inRehearsalSince!.compareTo(b.inRehearsalSince!));
 
     return RefreshIndicator(
       onRefresh: () async {
@@ -699,6 +733,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 ]),
               )
             else if (!searching) ...[
+              if (rehearsal.isNotEmpty) ...[
+                SectionHeader('En répète',
+                    actionLabel: _canEdit ? 'Vider' : null, onAction: _canEdit ? _clearRehearsal : null),
+                rows(rehearsal),
+              ],
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
                 child: GridView(
