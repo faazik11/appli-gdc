@@ -6,6 +6,7 @@ import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 import '../models.dart';
 import '../services/file_store.dart';
 import '../widgets/pdf_pages_view.dart';
+import '../services/errors.dart';
 import '../services/repository.dart';
 import '../theme.dart';
 import '../widgets/audio_player_bar.dart';
@@ -51,6 +52,16 @@ class _SongScreenState extends State<SongScreen> {
   bool _showControlsInLandscape = false;
   late String? _notePath = widget.song.noteAudioPath;
   late String? _pdfPath = widget.song.lyricsPdfPath;
+  late bool _inRehearsal = widget.song.inRehearsal;
+
+  Future<void> _toggleRehearsal() async {
+    final on = !_inRehearsal;
+    if (!await attempt(() => _repo.setInRehearsal(widget.song.id, on)) || !mounted) return;
+    setState(() => _inRehearsal = on);
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(on ? 'Ajouté à « En répète »' : 'Retiré de « En répète »')));
+    widget.onChanged?.call();
+  }
 
   Future<String> _sign(String bucket, String path) =>
       (widget.signUrl ?? _repo.signedUrl)(bucket, path);
@@ -135,6 +146,12 @@ class _SongScreenState extends State<SongScreen> {
                         widget.onChanged?.call();
                       },
                     ),
+                  ),
+                if (widget.canEdit)
+                  IconButton(
+                    tooltip: _inRehearsal ? 'Retirer de « En répète »' : 'Ajouter à « En répète »',
+                    icon: Icon(_inRehearsal ? Icons.playlist_add_check_rounded : Icons.playlist_add_rounded),
+                    onPressed: _toggleRehearsal,
                   ),
                 if (song.youtubeUrl != null)
                   IconButton(
