@@ -691,7 +691,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
         ]);
     final rehearsal = _data.songs.where((s) => s.inRehearsal).toList()
-      ..sort((a, b) => a.inRehearsalSince!.compareTo(b.inRehearsalSince!));
+      ..sort((a, b) => b.inRehearsalSince!.compareTo(a.inRehearsalSince!));
 
     return RefreshIndicator(
       onRefresh: () async {
