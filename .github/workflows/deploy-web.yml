@@ -27,7 +27,9 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter test
-      - run: flutter build web --release --no-web-resources-cdn --base-href "/${{ github.event.repository.name }}/"
+      # Version affichée dans l'appli (menu du compte) : date et heure de Paris + code du changement
+      - run: echo "APP_VERSION=$(TZ=Europe/Paris date -d @$(git log -1 --format=%ct) +%Y.%m.%d-%Hh%M)-$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
+      - run: flutter build web --release --no-web-resources-cdn --base-href "/${{ github.event.repository.name }}/" --dart-define=APP_VERSION=$APP_VERSION
       # Les adresses inconnues renvoient vers l'appli
       - run: cp build/web/index.html build/web/404.html
       - if: github.event_name != 'pull_request'

@@ -59,8 +59,17 @@ class Offline {
 
   /// Lit [fetch] en ligne et l'enregistre ; sans connexion, renvoie la copie enregistrée.
   static Future<List<Map<String, dynamic>>> rows(String name, Future<List<dynamic>> Function() fetch) async {
+    // Réseau coupé : la copie enregistrée tout de suite, sans attendre la fin du délai.
+    if (!DeviceLinks.online) {
+      final saved = await deviceGet(_key(name));
+      if (saved != null) {
+        isOffline.value = true;
+        return (jsonDecode(utf8.decode(saved)) as List).cast<Map<String, dynamic>>();
+      }
+    }
     try {
-      final fresh = (await fetch().timeout(const Duration(seconds: 12))).cast<Map<String, dynamic>>();
+      // Connexion qui rame (salle de prestation) : on n'attend pas plus de 8 s avant la copie.
+      final fresh = (await fetch().timeout(const Duration(seconds: 8))).cast<Map<String, dynamic>>();
       unawaited(devicePut(_key(name), Uint8List.fromList(utf8.encode(jsonEncode(fresh)))));
       isOffline.value = false;
       return fresh;

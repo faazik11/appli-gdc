@@ -11,7 +11,9 @@ import '../services/appearance.dart';
 import '../services/badges.dart';
 import '../services/errors.dart';
 import '../services/file_store.dart';
+import '../services/app_version.dart';
 import '../services/offline.dart';
+import '../services/offline_files.dart';
 import '../services/page_images.dart';
 import '../services/push_service.dart';
 import '../services/repository.dart';
@@ -187,6 +189,7 @@ class _HomeScreenState extends State<HomeScreen> with HidesDeleted {
         _error = null;
       });
       if (_inSongs) _markSongsSeen();
+      if (!Offline.isOffline.value) OfflineFiles.sync(data.songs, data.booklets).ignore();
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -711,6 +714,8 @@ class _HomeScreenState extends State<HomeScreen> with HidesDeleted {
                     const PopupMenuItem(value: 'appearance', child: Text('Apparence : clair / sombre')),
                     const PopupMenuItem(value: 'password', child: Text('Changer mon mot de passe')),
                     const PopupMenuItem(value: 'logout', child: Text('Se déconnecter')),
+                    const PopupMenuItem(
+                        enabled: false, height: 32, child: Text('Version $appVersion', style: TextStyle(fontSize: 12))),
                   ],
                   child: Avatar(widget.profile.fullName, radius: 18),
                 ),
@@ -959,14 +964,15 @@ class _HomeScreenState extends State<HomeScreen> with HidesDeleted {
             if (_data.booklets.any((b) => b.pdfPath != null) || _data.songs.any((s) => s.hasPdf))
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: OutlinedButton.icon(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  const _OfflineFilesStatus(),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
                     icon: const Icon(Icons.download_for_offline_rounded),
-                    label: const Text('Tout garder sur cet appareil'),
+                    label: const Text('Garder aussi les audios'),
                     onPressed: _downloadAll,
                   ),
-                ),
+                ]),
               ),
             if (_data.booklets.isEmpty)
               EmptyState(
@@ -1037,4 +1043,37 @@ Future<bool> _confirm(BuildContext context, String message) async {
     ),
   );
   return ok ?? false;
+}
+
+
+/// « Disponibles sans internet » : où en est la copie des paroles et livrets sur l'appareil.
+class _OfflineFilesStatus extends StatelessWidget {
+  const _OfflineFilesStatus();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return ListenableBuilder(
+      listenable: Listenable.merge([OfflineFiles.ready, OfflineFiles.total]),
+      builder: (_, __) {
+        final total = OfflineFiles.total.value;
+        if (total == 0) return const SizedBox.shrink();
+        final ready = OfflineFiles.ready.value;
+        final done = ready >= total;
+        return Row(children: [
+          Icon(done ? Icons.offline_pin_rounded : Icons.downloading_rounded,
+              size: 20, color: done ? Colors.green : theme.colorScheme.onSurfaceVariant),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              done
+                  ? 'Paroles et livrets disponibles sans internet'
+                  : 'Copie pour consulter sans internet : $ready / $total',
+              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+            ),
+          ),
+        ]);
+      },
+    );
+  }
 }

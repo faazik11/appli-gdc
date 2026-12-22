@@ -69,6 +69,11 @@
       };
     })();
 
+    // Demande au navigateur de ne pas effacer les paroles et livrets gardés pour le hors ligne.
+    try {
+      navigator.storage?.persist?.();
+    } catch (e) {}
+
     // Réseau coupé ou revenu (pour le bandeau « Hors connexion »).
     window.gdcNet = {
       online() {
