@@ -12,6 +12,7 @@ import '../theme.dart';
 import '../widgets/ui.dart';
 import 'inventory_screen.dart' show StoredPhoto, WholeImage, openPhoto;
 import 'garments_screen.dart';
+import '../services/undo.dart';
 
 const outfitIcon = Icons.checkroom_rounded;
 
@@ -92,7 +93,7 @@ class OutfitsScreen extends StatefulWidget {
   State<OutfitsScreen> createState() => _OutfitsScreenState();
 }
 
-class _OutfitsScreenState extends State<OutfitsScreen> with SingleTickerProviderStateMixin {
+class _OutfitsScreenState extends State<OutfitsScreen> with SingleTickerProviderStateMixin, HidesDeleted {
   late final _tabs = TabController(length: 2, vsync: this)..addListener(() => setState(() {}));
   final _garmentsKey = GlobalKey<GarmentsListState>();
   List<Outfit>? _outfits;
@@ -133,7 +134,9 @@ class _OutfitsScreenState extends State<OutfitsScreen> with SingleTickerProvider
           outfit: o,
           canEdit: widget.canEdit,
           onEdit: () => _edit(o),
-          onDelete: () => widget.backend.deleteOutfit(o),
+          onDelete: () async {
+            Undo.delete(id: o.id, message: '« ${o.name} » supprimée', delete: () => widget.backend.deleteOutfit(o));
+          },
         ),
       ),
     );
@@ -142,7 +145,7 @@ class _OutfitsScreenState extends State<OutfitsScreen> with SingleTickerProvider
 
   Widget _outfitList(BuildContext context) {
     final theme = Theme.of(context);
-    final outfits = _outfits;
+    final outfits = _outfits == null ? null : Undo.visible(_outfits!, (o) => o.id);
     if (outfits == null) {
       return Center(
           child: _error == null ? const CircularProgressIndicator() : Text('Chargement impossible.\n$_error'));

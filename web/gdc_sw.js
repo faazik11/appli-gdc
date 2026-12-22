@@ -121,14 +121,20 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const url = new URL((event.notification.data && event.notification.data.url) || './', self.registration.scope).href;
+  // Le tag dit quoi ouvrir : event-<id>, veille-<id>, tache-<id>, chant-<id>, annonce-<id>…
+  const cible = event.notification.tag || '';
+  const url = new URL((event.notification.data && event.notification.data.url) || './', self.registration.scope);
+  if (cible) url.searchParams.set('ouvrir', cible);
   event.waitUntil(
     (async () => {
       const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
       for (const c of open) {
-        if (c.url.startsWith(self.registration.scope) && 'focus' in c) return c.focus();
+        if (c.url.startsWith(self.registration.scope) && 'focus' in c) {
+          if (cible) c.postMessage({ type: 'gdc-ouvrir', cible });
+          return c.focus();
+        }
       }
-      return self.clients.openWindow(url);
+      return self.clients.openWindow(url.href);
     })(),
   );
 });

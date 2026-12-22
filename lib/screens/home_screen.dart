@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models.dart';
+import '../platform/links.dart';
 import '../platform/pick_file.dart';
 import '../services/agenda.dart';
 import '../services/appearance.dart';
@@ -16,6 +17,7 @@ import '../services/push_service.dart';
 import '../services/repository.dart';
 import '../services/song_search.dart';
 import '../services/tasks.dart';
+import '../services/undo.dart';
 import '../services/workshop.dart';
 import '../theme.dart';
 import '../widgets/announcements.dart';
@@ -25,6 +27,7 @@ import '../widgets/notifications_card.dart';
 import '../widgets/song_note.dart';
 import '../widgets/tasks_section.dart';
 import '../widgets/ui.dart';
+import '../widgets/welcome_tour.dart';
 import 'agenda_screen.dart';
 import 'booklet_editor_screen.dart';
 import 'concert_screen.dart';
@@ -35,6 +38,7 @@ import 'inventory_screen.dart';
 import 'pdf_view_screen.dart';
 import 'song_form_screen.dart';
 import 'song_screen.dart';
+import 'tasks_screen.dart';
 
 class LibraryData {
   final List<Category> categories;
@@ -82,12 +86,27 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen> with HidesDeleted {
   final _repo = Repository.instance;
   late final AgendaBackend _agenda = widget.agenda ?? SupabaseAgenda();
   late final WorkBackend _work = widget.work ?? SupabaseWork();
   late final TasksBackend _tasks = widget.tasks ?? SupabaseTasks();
-  LibraryData _data = const LibraryData([], [], []);
+  LibraryData _raw = const LibraryData([], [], []);
+
+  /// Chants et livrets, sans ceux qu'on vient de supprimer (« Annuler » possible).
+  LibraryData get _data {
+    final hidden = Undo.hidden.value;
+    if (!identical(hidden, _filteredFor) || !identical(_raw, _filteredFrom)) {
+      _filteredFor = hidden;
+      _filteredFrom = _raw;
+      _filtered = LibraryData(_raw.categories, Undo.visible(_raw.songs, (s) => s.id), Undo.visible(_raw.booklets, (b) => b.id));
+    }
+    return _filtered;
+  }
+
+  LibraryData _filtered = const LibraryData([], [], []);
+  Set<String>? _filteredFor;
+  LibraryData? _filteredFrom;
   bool _loading = true;
   String? _error;
   _Tab _tab = _Tab.home;
@@ -109,13 +128,24 @@ class _HomeScreenState extends State<HomeScreen> {
       setState(() => _songsSeenAt = at);
       if (_inSongs) _markSongsSeen();
     });
-    _load();
+    Offline.watchNetwork();
+    Offline.backOnline.addListener(_load);
+    DeviceLinks.listen(_openTarget);
+    _load().then((_) {
+      final target = DeviceLinks.take();
+      if (target != null) {
+        _openTarget(target);
+      } else if (mounted) {
+        WelcomeTour.maybeShow(context, widget.profile);
+      }
+    });
     PushService.refresh();
   }
 
   @override
   void dispose() {
     Badges.agenda.removeListener(_badgesChanged);
+    Offline.backOnline.removeListener(_load);
     _search.dispose();
     super.dispose();
   }
@@ -152,7 +182,7 @@ class _HomeScreenState extends State<HomeScreen> {
       final data = await widget.load();
       if (!mounted) return;
       setState(() {
-        _data = data;
+        _raw = data;
         _loading = false;
         _error = null;
       });
@@ -190,6 +220,44 @@ class _HomeScreenState extends State<HomeScreen> {
   // Membres (admins) : dans le menu du compte, pour garder 5 onglets au plus.
 
   // ---------- Navigation vers les autres écrans ----------
+
+  /// Notification touchée : ouvre l'événement, la tâche ou le chant dont elle parle.
+  Future<void> _openTarget(String target) async {
+    final m = RegExp(r'^(event|1h|veille|relance|tache-etat|tache-msg|tache|chant|annonce)-([0-9a-fA-F-]{36})')
+        .firstMatch(target);
+    if (m == null || !mounted) return;
+    final kind = m[1]!;
+    final id = m[2]!;
+    Navigator.of(context).popUntil((r) => r.isFirst);
+    try {
+      switch (kind) {
+        case 'annonce':
+          setState(() => _tab = _Tab.home);
+        case 'chant':
+          var song = _data.songs.where((s) => s.id == id).firstOrNull;
+          if (song == null) {
+            await _load();
+            song = _data.songs.where((s) => s.id == id).firstOrNull;
+          }
+          if (song != null && mounted) await _openSong(song);
+        case 'tache' || 'tache-etat' || 'tache-msg':
+          final r = await Future.wait<dynamic>([_tasks.tasks(), _agenda.members()]);
+          final task = (r[0] as List<ChoirTask>).where((t) => t.id == id).firstOrNull;
+          if (task == null || !mounted) return;
+          await Navigator.of(context).push(MaterialPageRoute(
+            builder: (_) => TaskScreen(
+                profile: widget.profile, backend: _tasks, agenda: _agenda, task: task, members: r[1] as List<Profile>),
+          ));
+        default:
+          final data = await AgendaData.load(_agenda);
+          final event = data.events.where((e) => e.id == id).firstOrNull;
+          if (event == null || !mounted) return;
+          await openEvent(context, _agenda, widget.profile, event, data, _links, _work);
+      }
+    } catch (_) {
+      // Sans réseau ou élément supprimé : l'appli reste sur l'accueil.
+    }
+  }
 
   Future<void> _openSong(Song song) async {
     await Navigator.of(context).push(MaterialPageRoute(
@@ -930,8 +998,7 @@ class _HomeScreenState extends State<HomeScreen> {
         onSelected: (action) async {
           if (action == 'edit') _openBookletEditor(booklet: b);
           if (action == 'delete' && await _confirm(context, 'Supprimer « ${b.title} » ?')) {
-            await _repo.deleteBooklet(b);
-            _load();
+            if (await Undo.delete(id: b.id, message: '« ${b.title} » supprimé', delete: () => _repo.deleteBooklet(b))) _load();
           }
         },
         itemBuilder: (_) => [

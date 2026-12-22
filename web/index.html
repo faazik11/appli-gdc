@@ -39,6 +39,46 @@
     // Lu par l'appli pour savoir si elle est déjà installée sur l'écran d'accueil.
     window.gdcStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
     window.gdcIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+    // Notification touchée : l'écran à ouvrir (« event-<id> », « tache-<id> », « chant-<id> »…).
+    window.gdcLinks = (() => {
+      const params = new URLSearchParams(location.search);
+      let pending = params.get('ouvrir');
+      if (pending) {
+        params.delete('ouvrir');
+        const rest = params.toString();
+        history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+      }
+      let listener = null;
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.addEventListener('message', (e) => {
+          if (!e.data || e.data.type !== 'gdc-ouvrir' || !e.data.cible) return;
+          if (listener) listener(e.data.cible);
+          else pending = e.data.cible;
+        });
+      }
+      return {
+        take() {
+          const p = pending;
+          pending = null;
+          return p;
+        },
+        listen(cb) {
+          listener = cb;
+        },
+      };
+    })();
+
+    // Réseau coupé ou revenu (pour le bandeau « Hors connexion »).
+    window.gdcNet = {
+      online() {
+        return navigator.onLine !== false;
+      },
+      listen(cb) {
+        window.addEventListener('online', () => cb(true));
+        window.addEventListener('offline', () => cb(false));
+      },
+    };
   </script>
   <!-- Moteur PDF utilisé par le lecteur de paroles (Syncfusion) -->
   <script type="module" async>

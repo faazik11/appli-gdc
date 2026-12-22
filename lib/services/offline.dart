@@ -5,12 +5,31 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../platform/device_files.dart';
+import '../platform/links.dart';
 
 /// Garde la dernière version des listes (chants, agenda…) sur l'appareil
 /// pour que l'appli reste utilisable sans internet.
 class Offline {
   /// Vrai quand l'appli affiche des données enregistrées faute de connexion.
   static final isOffline = ValueNotifier(false);
+
+  /// Prévient quand le réseau revient, pour recharger les données.
+  static final backOnline = ValueNotifier(0);
+  static bool _watching = false;
+
+  /// Suit le réseau du téléphone : le bandeau apparaît dès la coupure, l'appli se recharge au retour.
+  static void watchNetwork() {
+    if (_watching) return;
+    _watching = true;
+    if (!DeviceLinks.online) isOffline.value = true;
+    DeviceLinks.listenNetwork((online) {
+      if (!online) {
+        isOffline.value = true;
+      } else {
+        backOnline.value++;
+      }
+    });
+  }
 
   /// Compte utilisé hors connexion, quand la session n'a pas encore pu être rafraîchie.
   static String? userId;

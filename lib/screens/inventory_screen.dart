@@ -14,6 +14,7 @@ import '../theme.dart';
 import '../widgets/stand_icons.dart';
 import '../widgets/ui.dart';
 import 'outfits_screen.dart';
+import '../services/undo.dart';
 
 /// Photo entière, sans recadrage : les bords vides sont remplis par la même photo floutée.
 class WholeImage extends StatelessWidget {
@@ -84,7 +85,7 @@ class InventoryScreen extends StatefulWidget {
   State<InventoryScreen> createState() => _InventoryScreenState();
 }
 
-class _InventoryScreenState extends State<InventoryScreen> {
+class _InventoryScreenState extends State<InventoryScreen> with HidesDeleted {
   List<EquipmentCategory> _categories = const [];
   List<EquipmentItem>? _items;
   String? _filter;
@@ -138,7 +139,9 @@ class _InventoryScreenState extends State<InventoryScreen> {
           categoryName: _categoryName(item.categoryId),
           canEdit: widget.canEdit,
           onEdit: () => _edit(item),
-          onDelete: () => widget.backend.deleteEquipment(item),
+          onDelete: () async {
+            Undo.delete(id: item.id, message: '« ${item.name} » supprimé', delete: () => widget.backend.deleteEquipment(item));
+          },
         ),
       ),
     );
@@ -158,7 +161,7 @@ class _InventoryScreenState extends State<InventoryScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final items = (_items ?? const <EquipmentItem>[])
+    final items = Undo.visible(_items ?? const <EquipmentItem>[], (i) => i.id)
         .where((i) => _filter == null || i.categoryId == _filter)
         .where((i) => _query.isEmpty || i.name.toLowerCase().contains(_query.toLowerCase()))
         .toList();

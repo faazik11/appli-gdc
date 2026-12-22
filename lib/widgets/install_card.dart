@@ -14,49 +14,7 @@ class InstallCard extends StatefulWidget {
 class _InstallCardState extends State<InstallCard> {
   bool _hidden = false;
 
-  void _howTo() {
-    final ios = isIos;
-    showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (ctx) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text('Installer l\'appli', style: Theme.of(ctx).textTheme.headlineSmall),
-            const SizedBox(height: 12),
-            for (final (i, step) in (ios
-                    ? [
-                        'Ouvre ce site dans Safari.',
-                        'Touche le bouton Partager (le carré avec une flèche vers le haut).',
-                        'Choisis « Sur l\'écran d\'accueil », puis « Ajouter ».',
-                      ]
-                    : [
-                        'Ouvre ce site dans Chrome.',
-                        'Touche le menu ⋮ en haut à droite.',
-                        'Choisis « Installer l\'application » ou « Ajouter à l\'écran d\'accueil ».',
-                      ])
-                .indexed)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  CircleAvatar(
-                    radius: 13,
-                    backgroundColor: AppColors.gold,
-                    foregroundColor: AppColors.anthracite,
-                    child: Text('${i + 1}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(child: Text(step)),
-                ]),
-              ),
-            const SizedBox(height: 4),
-            const Text('L\'icône GDC apparaît alors sur ton téléphone et ouvre l\'appli en plein écran.'),
-          ]),
-        ),
-      ),
-    );
-  }
+  void _howTo() => showInstallHowTo(context);
 
   @override
   Widget build(BuildContext context) {
@@ -82,4 +40,49 @@ class _InstallCardState extends State<InstallCard> {
       ),
     );
   }
+}
+
+/// Les étapes pour mettre l'appli sur l'écran d'accueil (iPhone ou Android).
+void showInstallHowTo(BuildContext context) {
+  final ios = isIos;
+  showModalBottomSheet<void>(
+      context: context,
+    showDragHandle: true,
+    builder: (ctx) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text('Installer l\'appli', style: Theme.of(ctx).textTheme.headlineSmall),
+          const SizedBox(height: 12),
+          for (final (i, step) in (ios
+                  ? [
+                      'Ouvre ce site dans Safari.',
+                      'Touche le bouton Partager (le carré avec une flèche vers le haut).',
+                      'Choisis « Sur l\'écran d\'accueil », puis « Ajouter ».',
+                    ]
+                  : [
+                      'Ouvre ce site dans Chrome.',
+                      'Touche le menu ⋮ en haut à droite.',
+                      'Choisis « Installer l\'application » ou « Ajouter à l\'écran d\'accueil ».',
+                    ])
+              .indexed)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                CircleAvatar(
+                  radius: 13,
+                  backgroundColor: AppColors.gold,
+                  foregroundColor: AppColors.anthracite,
+                  child: Text('${i + 1}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(child: Text(step)),
+              ]),
+            ),
+          const SizedBox(height: 4),
+          const Text('L\'icône GDC apparaît alors sur ton téléphone et ouvre l\'appli en plein écran.'),
+        ]),
+      ),
+    ),
+  );
 }

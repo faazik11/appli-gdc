@@ -3,9 +3,9 @@ import 'package:intl/intl.dart';
 
 import '../models.dart';
 import '../services/agenda.dart';
-import '../services/errors.dart';
 import '../theme.dart';
 import 'ui.dart';
+import '../services/undo.dart';
 
 /// Annonces du chef de chœur en haut de l'accueil.
 class AnnouncementsSection extends StatefulWidget {
@@ -18,7 +18,7 @@ class AnnouncementsSection extends StatefulWidget {
   State<AnnouncementsSection> createState() => AnnouncementsSectionState();
 }
 
-class AnnouncementsSectionState extends State<AnnouncementsSection> {
+class AnnouncementsSectionState extends State<AnnouncementsSection> with HidesDeleted {
   List<Announcement>? _items;
   Map<String, String> _names = const {};
   bool _showAll = false;
@@ -147,7 +147,7 @@ class AnnouncementsSectionState extends State<AnnouncementsSection> {
       ),
     );
     if (ok != true) return;
-    if (await attempt(() => widget.backend.deleteAnnouncement(a.id), what: 'Suppression impossible')) _load();
+    if (await Undo.delete(id: a.id, message: 'Annonce supprimée', delete: () => widget.backend.deleteAnnouncement(a.id))) _load();
   }
 
   @override
@@ -156,7 +156,7 @@ class AnnouncementsSectionState extends State<AnnouncementsSection> {
     final editor = widget.profile.canAnnounce;
     if (_items == null) return const SizedBox.shrink();
     // Seules les annonces encore en cours s'affichent sur l'accueil
-    final items = _items!.where((a) => a.isActive()).toList();
+    final items = _items!.where((a) => a.isActive() && !Undo.hides(a.id)).toList();
     final theme = Theme.of(context);
     if (items.isEmpty) {
       // Les autres ne voient rien ; l'admin et le responsable peuvent en créer une.

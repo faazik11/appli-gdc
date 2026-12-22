@@ -9,6 +9,7 @@ import '../services/lyrics_layout.dart';
 import '../services/errors.dart';
 import '../services/repository.dart';
 import '../services/workshop.dart';
+import '../services/undo.dart';
 
 /// Ajout ou modification d'un chant (réservé aux chefs de chœur et admins).
 class SongFormScreen extends StatefulWidget {
@@ -90,9 +91,10 @@ class _SongFormScreenState extends State<SongFormScreen> {
         ],
       ),
     );
-    if (ok != true) return;
-    if (!await attempt(() => _repo.deleteSong(widget.song!), what: 'Suppression impossible')) return;
-    if (mounted) Navigator.pop(context, true);
+    if (ok != true || !mounted) return;
+    final song = widget.song!;
+    Navigator.pop(context, true);
+    Undo.delete(id: song.id, message: '« ${song.title} » supprimé', delete: () => _repo.deleteSong(song));
   }
 
   Widget _fileRow({

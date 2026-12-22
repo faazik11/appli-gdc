@@ -41,8 +41,12 @@ class Profile {
   final String id;
   final String fullName;
   final MemberRole role;
+  final DateTime? createdAt;
 
-  const Profile({required this.id, required this.fullName, required this.role});
+  const Profile({required this.id, required this.fullName, required this.role, this.createdAt});
+
+  /// Inscrit depuis moins d'un mois : l'appli lui montre l'accueil des nouveaux.
+  bool get isNew => createdAt != null && DateTime.now().difference(createdAt!).inDays < 30;
 
   bool get isEditor => isApproved && role != MemberRole.membre;
   bool get isAdmin => role == MemberRole.admin;
@@ -58,6 +62,7 @@ class Profile {
         id: m['id'] as String,
         fullName: m['full_name'] as String? ?? '',
         role: roleFromDb(m['role'] as String),
+        createdAt: DateTime.tryParse(m['created_at'] as String? ?? ''),
       );
 }
 
