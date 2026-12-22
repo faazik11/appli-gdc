@@ -50,6 +50,7 @@ class LyricsCorrections {
     required String originalPath,
     required Map<String, LyricsEdit> edits,
     required Uint8List pdf,
+    String? lyricsText,
     void Function(String step)? onProgress,
   }) async {
     final repo = Repository.instance;
@@ -64,7 +65,10 @@ class LyricsCorrections {
       },
       'updated_at': DateTime.now().toUtc().toIso8601String(),
     });
-    await _db.from('songs').update({'lyrics_pdf_path': path}).eq('id', song.id);
+    await _db.from('songs').update({
+      'lyrics_pdf_path': path,
+      if (lyricsText != null) 'lyrics_text': lyricsText,
+    }).eq('id', song.id);
     // L'ancienne version corrigée ne sert plus (l'original, lui, est gardé).
     final previous = song.lyricsPdfPath;
     if (previous != null && previous != originalPath && previous != path) {

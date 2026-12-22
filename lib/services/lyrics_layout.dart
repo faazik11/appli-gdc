@@ -190,6 +190,21 @@ List<LyricsPage> extractLyrics(Uint8List pdf) {
   }
 }
 
+/// Texte brut des paroles, ligne par ligne (avec les corrections), pour la recherche.
+String lyricsPlainText(List<LyricsPage> pages, [Map<String, LyricsEdit> edits = const {}]) => [
+      for (final p in pages)
+        for (final l in p.lines) l.map((s) => edits[s.key]?.text ?? s.text).where((t) => t.isNotEmpty).join('  '),
+    ].where((l) => l.isNotEmpty).join('\n').replaceAll(RegExp(r'[\x00-\x08\x0B-\x1F\x7F]'), '');
+
+/// Texte d'un PDF de paroles ; vide si on ne peut pas le lire (scan).
+String lyricsTextOf(Uint8List pdf) {
+  try {
+    return lyricsPlainText(extractLyrics(pdf));
+  } catch (_) {
+    return '';
+  }
+}
+
 /// Polices pour réécrire les lignes corrigées (Arial, comme les PDF d'origine).
 class LyricsFonts {
   final Uint8List regular, bold;

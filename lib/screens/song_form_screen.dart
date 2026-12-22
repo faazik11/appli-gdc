@@ -5,6 +5,7 @@ import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 import '../models.dart';
 import '../platform/pick_file.dart';
 import '../services/lyrics_corrections.dart';
+import '../services/lyrics_layout.dart';
 import '../services/errors.dart';
 import '../services/repository.dart';
 import '../services/workshop.dart';
@@ -44,9 +45,11 @@ class _SongFormScreenState extends State<SongFormScreen> {
       final old = widget.song;
       var pdfPath = _keepPdf ? old?.lyricsPdfPath : null;
       var audioPath = _keepAudio ? old?.audioPath : null;
+      String? lyricsText;
       if (_pdf != null) {
-        pdfPath = await _repo.upload(
-            Repository.lyricsBucket, _pdf!.name, await _pdf!.readAsBytes(), 'application/pdf');
+        final bytes = await _pdf!.readAsBytes();
+        pdfPath = await _repo.upload(Repository.lyricsBucket, _pdf!.name, bytes, 'application/pdf');
+        lyricsText = lyricsTextOf(bytes);
       }
       if (_audio != null) {
         audioPath = await _repo.upload(Repository.audioBucket, _audio!.name,
@@ -61,6 +64,7 @@ class _SongFormScreenState extends State<SongFormScreen> {
         tags: _tags.text.split(',').map((t) => t.trim()).where((t) => t.isNotEmpty).toList(),
         lyricsPdfPath: pdfPath,
         audioPath: audioPath,
+        lyricsText: lyricsText,
         notifyMembers: old == null && _notify,
       );
       // Nouveau PDF déposé à la main : les corrections faites dans l'appli ne s'y appliquent plus.
