@@ -52,6 +52,9 @@ Future<LibraryData> _loadFromSupabase() async {
   return LibraryData(r[0] as List<Category>, r[1] as List<Song>, r[2] as List<Booklet>);
 }
 
+/// Filtre spécial : la case « En répète » (pas une vraie catégorie).
+const _rehearsalFilter = -1;
+
 enum _Tab { home, songs, agenda, recordings, booklets, inventory }
 
 class HomeScreen extends StatefulWidget {
@@ -163,6 +166,17 @@ class _HomeScreenState extends State<HomeScreen> {
 
   bool get _canEdit => widget.profile.isEditor;
   List<Category> get _songCategories => _data.categories.where((c) => !c.isBooklets).toList();
+  /// Ordre des cases voulu par Rayan : Arabe, Français / Mariage, International.
+  static const _gridOrder = ['Chants Arabe', 'Chants Français', 'Chants Mariage', 'Chants International'];
+  List<Category> get _gridCategories {
+    int rank(Category c) {
+      final i = _gridOrder.indexOf(c.name);
+      return i < 0 ? _gridOrder.length : i;
+    }
+
+    return _songCategories..sort((a, b) => rank(a).compareTo(rank(b)));
+  }
+
   Category? _categoryOf(Song s) => _data.categories.where((c) => c.id == s.categoryId).firstOrNull;
   List<_Tab> get _tabs => [
         _Tab.home,
@@ -185,6 +199,32 @@ class _HomeScreenState extends State<HomeScreen> {
         onChanged: _load,
       ),
     ));
+  }
+
+  /// Ajoute ou retire un chant de la playlist « En répète » (appui long sur la ligne).
+  Future<void> _toggleRehearsal(Song song) async {
+    final on = !song.inRehearsal;
+    final ok = await attempt(() => _repo.setInRehearsal(song.id, on));
+    if (!ok || !mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(on ? '« ${song.title} » ajouté à En répète' : '« ${song.title} » retiré de En répète')));
+    _load();
+  }
+
+  Future<void> _clearRehearsal() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Vider « En répète » ?'),
+        content: const Text('Les chants restent dans la bibliothèque, seule la liste est vidée.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Annuler')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Vider')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    if (await attempt(_repo.clearRehearsal)) _load();
   }
 
   Future<void> _openSongForm({Song? song, int? categoryId}) async {
@@ -643,17 +683,30 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _songsTab() {
     final theme = Theme.of(context);
-    final category = _songCategories.where((c) => c.id == _categoryFilter).firstOrNull;
+    final rehearsal = _data.songs.where((s) => s.inRehearsal).toList()
+      ..sort((a, b) => b.inRehearsalSince!.compareTo(a.inRehearsalSince!)); // dernier ajouté en premier
+    final inRehearsalView = _categoryFilter == _rehearsalFilter;
+    final category = inRehearsalView
+        ? Category(id: _rehearsalFilter, name: 'En répète')
+        : _songCategories.where((c) => c.id == _categoryFilter).firstOrNull;
     final searching = _query.isNotEmpty;
     // Titre en premier, puis les chants dont les paroles contiennent les mots cherchés.
-    final (songs, inLyrics) =
-        SongSearch.run(_data.songs.where((s) => _categoryFilter == null || s.categoryId == _categoryFilter), _query);
+    final (songs, inLyrics) = SongSearch.run(
+        (inRehearsalView ? rehearsal : _data.songs)
+            .where((s) => _categoryFilter == null || inRehearsalView || s.categoryId == _categoryFilter),
+        _query);
     final width = MediaQuery.sizeOf(context).width;
     final columns = width >= 900 ? 4 : 2;
 
     Widget rows(List<Song> list) => Column(children: [
           for (final s in list)
-            SongRow(song: s, category: _categoryOf(s), isNew: _newSongIds.contains(s.id), onTap: () => _openSong(s)),
+            SongRow(
+              song: s,
+              category: _categoryOf(s),
+              isNew: _newSongIds.contains(s.id),
+              onTap: () => _openSong(s),
+              onLongPress: _canEdit ? () => _toggleRehearsal(s) : null,
+            ),
         ]);
 
     return RefreshIndicator(
@@ -692,19 +745,36 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const SizedBox(width: 10),
                   Expanded(child: Text(category.name, style: theme.textTheme.titleLarge)),
-                  Text('${songs.length}', style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+                  if (inRehearsalView && _canEdit && rehearsal.isNotEmpty)
+                    TextButton(onPressed: _clearRehearsal, child: const Text('Vider'))
+                  else
+                    Text('${songs.length}', style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
                 ]),
               )
             else if (!searching) ...[
+              if (rehearsal.isNotEmpty || _canEdit)
+                // « En répète » sur toute la largeur, les catégories en dessous.
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                  child: SizedBox(
+                    height: 96,
+                    child: CategoryCard(
+                      name: 'En répète',
+                      count: rehearsal.length,
+                      countLabel: 'chants',
+                      onTap: () => setState(() => _categoryFilter = _rehearsalFilter),
+                    ),
+                  ),
+                ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
                 child: GridView(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
                       crossAxisCount: columns, mainAxisSpacing: 12, crossAxisSpacing: 12, mainAxisExtent: 116),
                   children: [
-                    for (final c in _songCategories)
+                    for (final c in _gridCategories)
                       CategoryCard(
                         name: c.name,
                         count: _data.songs.where((s) => s.categoryId == c.id).length,
@@ -738,9 +808,13 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 6),
               if (songs.isEmpty && inLyrics.isEmpty)
                 EmptyState(
-                  icon: Icons.search_off_rounded,
-                  title: 'Aucun chant trouvé',
-                  message: searching ? 'Essaie un autre mot.' : 'Cette catégorie est encore vide.',
+                  icon: inRehearsalView && !searching ? Icons.playlist_play_rounded : Icons.search_off_rounded,
+                  title: inRehearsalView && !searching ? 'Aucun chant en répète' : 'Aucun chant trouvé',
+                  message: searching
+                      ? 'Essaie un autre mot.'
+                      : inRehearsalView
+                          ? 'Ouvre un chant et touche l\'icône liste en haut, ou fais un appui long sur sa ligne.'
+                          : 'Cette catégorie est encore vide.',
                 )
               else ...[
                 rows(songs),

@@ -90,6 +90,9 @@ class Song {
   /// Texte des paroles lu dans le PDF (pour la recherche). Vide pour un PDF scanné.
   final String? lyricsText;
 
+  /// Dans la playlist « En répète » depuis cette date (null = pas dans la liste).
+  final DateTime? inRehearsalSince;
+
   const Song({
     required this.id,
     required this.title,
@@ -102,7 +105,10 @@ class Song {
     this.createdAt,
     this.noteAudioPath,
     this.lyricsText,
+    this.inRehearsalSince,
   });
+
+  bool get inRehearsal => inRehearsalSince != null;
 
   bool get hasPdf => lyricsPdfPath != null;
 
@@ -119,6 +125,7 @@ class Song {
         createdAt: createdAt,
         noteAudioPath: noteAudioPath,
         lyricsText: lyricsText,
+        inRehearsalSince: inRehearsalSince,
       );
   bool get hasYoutube => youtubeUrl != null;
   bool get hasAudio => audioPath != null;
@@ -135,6 +142,7 @@ class Song {
         createdAt: m['created_at'] == null ? null : DateTime.parse(m['created_at'] as String),
         noteAudioPath: m['note_audio_path'] as String?,
         lyricsText: m['lyrics_text'] as String?,
+        inRehearsalSince: m['en_repete_depuis'] == null ? null : DateTime.parse(m['en_repete_depuis'] as String),
       );
 }
 

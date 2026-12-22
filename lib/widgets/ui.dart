@@ -134,10 +134,14 @@ class SongRow extends StatelessWidget {
   final Category? category;
   final VoidCallback onTap;
 
+  /// Appui long (éditeurs : ajouter/retirer de « En répète »).
+  final VoidCallback? onLongPress;
+
   /// Ajouté depuis la dernière visite de l'onglet Chants.
   final bool isNew;
 
-  const SongRow({super.key, required this.song, required this.category, required this.onTap, this.isNew = false});
+  const SongRow(
+      {super.key, required this.song, required this.category, required this.onTap, this.onLongPress, this.isNew = false});
 
   @override
   Widget build(BuildContext context) {
@@ -146,6 +150,7 @@ class SongRow extends StatelessWidget {
     final dot = CategoryStyle.of(category?.name ?? '').color;
     return InkWell(
       onTap: onTap,
+      onLongPress: onLongPress,
       child: Container(
         constraints: const BoxConstraints(minHeight: 52),
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),

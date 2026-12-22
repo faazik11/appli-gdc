@@ -62,6 +62,14 @@ class Repository {
     return rows.map(Song.fromMap).toList();
   }
 
+  /// Ajoute ou retire un chant de la playlist « En répète » (éditeurs).
+  Future<void> setInRehearsal(String songId, bool on) =>
+      _db.from('songs').update({'en_repete_depuis': on ? DateTime.now().toUtc().toIso8601String() : null}).eq('id', songId);
+
+  /// Vide la playlist « En répète » (changement de programme).
+  Future<void> clearRehearsal() =>
+      _db.from('songs').update({'en_repete_depuis': null}).not('en_repete_depuis', 'is', null);
+
   Future<void> saveSong({
     String? id,
     required String title,
