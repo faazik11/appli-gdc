@@ -6,6 +6,7 @@ import '../services/agenda.dart';
 import '../services/tasks.dart';
 import '../theme.dart';
 import 'ui.dart';
+import '../services/undo.dart';
 
 /// Accueil : les tâches à faire de la personne, et pour l'admin et le responsable le suivi de celles confiées.
 class TasksSection extends StatefulWidget {
@@ -19,7 +20,7 @@ class TasksSection extends StatefulWidget {
   State<TasksSection> createState() => _TasksSectionState();
 }
 
-class _TasksSectionState extends State<TasksSection> {
+class _TasksSectionState extends State<TasksSection> with HidesDeleted {
   List<ChoirTask>? _tasks;
   List<Profile> _members = const [];
 
@@ -59,7 +60,7 @@ class _TasksSectionState extends State<TasksSection> {
 
   @override
   Widget build(BuildContext context) {
-    final tasks = _tasks;
+    final tasks = _tasks == null ? null : Undo.visible(_tasks!, (t) => t.id);
     if (tasks == null) return const SizedBox.shrink();
     final me = widget.profile.id;
     final editor = widget.profile.isManager;

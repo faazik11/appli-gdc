@@ -17,6 +17,7 @@ import '../widgets/ui.dart';
 import 'import_audio_screen.dart';
 import 'recorder_screen.dart';
 import 'tools_screen.dart';
+import '../services/undo.dart';
 
 String _cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 
@@ -70,7 +71,7 @@ class RecordingsScreen extends StatefulWidget {
   State<RecordingsScreen> createState() => _RecordingsScreenState();
 }
 
-class _RecordingsScreenState extends State<RecordingsScreen> {
+class _RecordingsScreenState extends State<RecordingsScreen> with HidesDeleted {
   List<Recording>? _items;
   List<PendingRecording> _pending = const [];
   String? _error;
@@ -209,7 +210,7 @@ class _RecordingsScreenState extends State<RecordingsScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final items = _items;
+    final items = _items == null ? null : Undo.visible(_items!, (r) => r.id);
     // Regroupement par mois
     final groups = <String, List<Recording>>{};
     for (final r in items ?? const <Recording>[]) {
@@ -519,9 +520,10 @@ class _RecordingDetailScreenState extends State<RecordingDetailScreen> {
         ],
       ),
     );
-    if (ok != true) return;
-    if (!await attempt(() => widget.backend.deleteRecording(_rec), what: 'Suppression impossible')) return;
-    if (mounted) Navigator.pop(context, true);
+    if (ok != true || !mounted) return;
+    final rec = _rec;
+    Navigator.pop(context, true);
+    Undo.delete(id: rec.id, message: 'Enregistrement supprimé', delete: () => widget.backend.deleteRecording(rec));
   }
 
   @override

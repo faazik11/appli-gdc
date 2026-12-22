@@ -13,12 +13,16 @@ import '../widgets/ui.dart';
 import 'attendance_screen.dart';
 import 'event_form_screen.dart';
 import 'event_screen.dart';
+import '../services/undo.dart';
 
 class AgendaData {
   final List<ChoirEvent> events;
   final List<Profile> members;
 
   const AgendaData(this.events, this.members);
+
+  /// Sans les événements qu'on vient de supprimer (« Annuler » possible).
+  AgendaData get visible => AgendaData(Undo.visible(events, (e) => e.id), members);
 
   List<ChoirEvent> get upcoming => events.where((e) => e.isUpcoming).toList();
   List<ChoirEvent> get past => events.where((e) => !e.isUpcoming).toList().reversed.toList();
@@ -61,7 +65,7 @@ class AgendaPanel extends StatefulWidget {
   State<AgendaPanel> createState() => _AgendaPanelState();
 }
 
-class _AgendaPanelState extends State<AgendaPanel> {
+class _AgendaPanelState extends State<AgendaPanel> with HidesDeleted {
   AgendaData? _data;
   String? _error;
   _View _view = _View.upcoming;
@@ -104,7 +108,7 @@ class _AgendaPanelState extends State<AgendaPanel> {
   }
 
   void _newSheet() {
-    final data = _data!;
+    final data = _data!.visible;
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -167,7 +171,7 @@ class _AgendaPanelState extends State<AgendaPanel> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final data = _data;
+    final data = _data?.visible;
     Widget body;
     if (_error != null) {
       body = EmptyState(
@@ -311,7 +315,7 @@ class NextEventsSection extends StatefulWidget {
   State<NextEventsSection> createState() => _NextEventsSectionState();
 }
 
-class _NextEventsSectionState extends State<NextEventsSection> {
+class _NextEventsSectionState extends State<NextEventsSection> with HidesDeleted {
   AgendaData? _data;
 
   @override
@@ -331,7 +335,7 @@ class _NextEventsSectionState extends State<NextEventsSection> {
 
   @override
   Widget build(BuildContext context) {
-    final data = _data;
+    final data = _data?.visible;
     if (data == null) return const SizedBox.shrink();
     // Du plus proche au plus lointain : le premier est le prochain événement.
     final items = data.upcoming..sort((a, b) => a.startsAt.compareTo(b.startsAt));

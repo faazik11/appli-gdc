@@ -12,6 +12,7 @@ import '../widgets/library_links.dart';
 import '../widgets/ui.dart';
 import 'event_form_screen.dart';
 import 'outfits_screen.dart';
+import '../services/undo.dart';
 
 /// Détail d'un événement : infos, réponses des membres et appel (chefs et admins).
 class EventScreen extends StatefulWidget {
@@ -88,9 +89,10 @@ class _EventScreenState extends State<EventScreen> {
         ],
       ),
     );
-    if (ok != true) return;
-    if (!await attempt(() => widget.backend.deleteEvent(_event.id), what: 'Suppression impossible')) return;
-    if (mounted) Navigator.pop(context, true);
+    if (ok != true || !mounted) return;
+    final e = _event;
+    Navigator.pop(context, true);
+    Undo.delete(id: e.id, message: '« ${e.displayTitle} » supprimé', delete: () => widget.backend.deleteEvent(e.id));
   }
 
   void _openMap() {

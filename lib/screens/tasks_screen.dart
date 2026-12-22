@@ -9,6 +9,7 @@ import '../theme.dart';
 import '../widgets/event_widgets.dart';
 import '../widgets/ui.dart';
 import 'task_form_screen.dart';
+import '../services/undo.dart';
 
 const _doneColor = Color(0xFF2E7D32);
 const _cantColor = Color(0xFFC62828);
@@ -50,7 +51,7 @@ class TasksScreen extends StatefulWidget {
   State<TasksScreen> createState() => _TasksScreenState();
 }
 
-class _TasksScreenState extends State<TasksScreen> {
+class _TasksScreenState extends State<TasksScreen> with HidesDeleted {
   List<ChoirTask>? _tasks;
   List<Profile> _members = const [];
   String? _error;
@@ -104,7 +105,7 @@ class _TasksScreenState extends State<TasksScreen> {
   @override
   Widget build(BuildContext context) {
     final me = widget.profile.id;
-    final all = _tasks;
+    final all = _tasks == null ? null : Undo.visible(_tasks!, (t) => t.id);
     Widget body;
     if (_error != null && all == null) {
       body = EmptyState(
@@ -405,13 +406,10 @@ class _TaskScreenState extends State<TaskScreen> {
         ],
       ),
     );
-    if (ok != true) return;
-    try {
-      await widget.backend.deleteTask(_task.id);
-      if (mounted) Navigator.pop(context);
-    } catch (e) {
-      _snack('Impossible de supprimer : ${explain(e)}');
-    }
+    if (ok != true || !mounted) return;
+    final task = _task;
+    Navigator.pop(context);
+    Undo.delete(id: task.id, message: 'Tâche « ${task.title} » supprimée', delete: () => widget.backend.deleteTask(task.id));
   }
 
   @override

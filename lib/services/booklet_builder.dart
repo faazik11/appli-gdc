@@ -17,13 +17,13 @@ class BookletBuilder {
   static const _tocTop = 150.0;
 
   // Couleurs de l'appli, en version claire pour rester imprimable.
-  static final _aubergine = PdfColor(46, 26, 71);
+  static final _anthracite = PdfColor(31, 35, 40);
   static final _gold = PdfColor(201, 162, 39);
   static final _goldDark = PdfColor(150, 115, 20);
   static final _ivory = PdfColor(250, 246, 239);
-  static final _lavender = PdfColor(237, 230, 243);
-  static final _lavenderDeep = PdfColor(222, 210, 233);
-  static final _ink = PdfColor(58, 52, 66);
+  static final _grey = PdfColor(236, 237, 239);
+  static final _greyDeep = PdfColor(221, 223, 227);
+  static final _ink = PdfColor(52, 56, 62);
 
   /// Charge le PDF de paroles d'un chant à partir de son chemin de stockage.
   final Future<Uint8List> Function(String path) loadLyricsPdf;
@@ -67,12 +67,12 @@ class BookletBuilder {
     // Couverture
     final cover = newPage(_a4);
     _decorateCover(cover);
-    _drawCentered(cover, title, font(36, isBold: true), _a4.height / 2 - 80, color: _aubergine);
+    _drawCentered(cover, title, font(36, isBold: true), _a4.height / 2 - 80, color: _anthracite);
     _drawOrnament(cover, _a4.height / 2 + 5);
     if (eventDate != null) {
       _drawCentered(cover, DateFormat.yMMMMd('fr_FR').format(eventDate), font(18), _a4.height / 2 + 25, color: _goldDark);
     }
-    _drawCentered(cover, 'Groupe de Chant Narbonne', font(14), _a4.height - 110, color: _aubergine);
+    _drawCentered(cover, 'Groupe de Chant Narbonne', font(14), _a4.height - 110, color: _anthracite);
 
     // Pages de sommaire (remplies une fois les numéros connus)
     final tocPages = [for (var i = 0; i < tocPageCount; i++) newPage(_a4)];
@@ -89,7 +89,7 @@ class BookletBuilder {
         final partPage = newPage(_a4);
         _decoratePart(partPage);
         _drawCentered(partPage, 'PARTIE ${++partNumber}', font(14, isBold: true), _a4.height / 2 - 70, color: _goldDark);
-        _drawCentered(partPage, part.name.trim(), font(34, isBold: true), _a4.height / 2 - 40, color: _aubergine);
+        _drawCentered(partPage, part.name.trim(), font(34, isBold: true), _a4.height / 2 - 40, color: _anthracite);
         _drawOrnament(partPage, _a4.height / 2 + 30);
         entries[entryIndex++].page = partPage;
         pagesWithNumbers.add(partPage);
@@ -129,7 +129,7 @@ class BookletBuilder {
       page.graphics.drawString(
         '${pageNumber(page)}',
         numberFont,
-        brush: PdfSolidBrush(_aubergine),
+        brush: PdfSolidBrush(_anthracite),
         bounds: Rect.fromLTWH(0, size.height - 30, size.width, 20),
         format: PdfStringFormat(alignment: PdfTextAlignment.center),
       );
@@ -142,7 +142,7 @@ class BookletBuilder {
     for (var p = 0; p < tocPages.length; p++) {
       final page = tocPages[p];
       var y = _tocTop;
-      _drawCentered(page, p == 0 ? 'Sommaire' : 'Sommaire (suite)', tocTitleFont, 48, color: _aubergine);
+      _drawCentered(page, p == 0 ? 'Sommaire' : 'Sommaire (suite)', tocTitleFont, 48, color: _anthracite);
       final slice = entries.skip(p * linesPerTocPage).take(linesPerTocPage);
       for (final entry in slice) {
         final target = entry.page;
@@ -168,7 +168,7 @@ class BookletBuilder {
           final to = _a4.width - _margin - lineFont.measureString('${pageNumber(target)}').width - 6;
           if (to > from) {
             page.graphics.drawLine(
-              PdfPen(_lavenderDeep, width: 1.2, dashStyle: PdfDashStyle.dot),
+              PdfPen(_greyDeep, width: 1.2, dashStyle: PdfDashStyle.dot),
               Offset(from, y + 13),
               Offset(to, y + 13),
             );
@@ -177,7 +177,7 @@ class BookletBuilder {
         page.graphics.drawString(
           entry.title,
           lineFont,
-          brush: PdfSolidBrush(entry.isPart ? _aubergine : _ink),
+          brush: PdfSolidBrush(entry.isPart ? _anthracite : _ink),
           bounds: Rect.fromLTWH(_margin + indent, y, textWidth, 0),
           format: PdfStringFormat(
             textDirection: rtl ? PdfTextDirection.rightToLeft : PdfTextDirection.none,
@@ -188,7 +188,7 @@ class BookletBuilder {
         page.graphics.drawString(
           '${pageNumber(target)}',
           lineFont,
-          brush: PdfSolidBrush(entry.isPart ? _aubergine : _ink),
+          brush: PdfSolidBrush(entry.isPart ? _anthracite : _ink),
           bounds: Rect.fromLTWH(_a4.width - _margin - 50, y, 50, 0),
           format: PdfStringFormat(alignment: PdfTextAlignment.right),
         );
@@ -230,8 +230,8 @@ class BookletBuilder {
     final g = page.graphics;
     final w = page.size.width, h = page.size.height;
     _fill(page, _ivory);
-    g.drawEllipse(Rect.fromLTWH(w - 260, -160, 420, 420), brush: PdfSolidBrush(_lavender));
-    g.drawEllipse(Rect.fromLTWH(-170, h - 230, 380, 380), brush: PdfSolidBrush(_lavender));
+    g.drawEllipse(Rect.fromLTWH(w - 260, -160, 420, 420), brush: PdfSolidBrush(_grey));
+    g.drawEllipse(Rect.fromLTWH(-170, h - 230, 380, 380), brush: PdfSolidBrush(_grey));
     g.drawRectangle(pen: PdfPen(_gold, width: 2), bounds: Rect.fromLTWH(28, 28, w - 56, h - 56));
     g.drawRectangle(pen: PdfPen(_gold, width: 0.6), bounds: Rect.fromLTWH(36, 36, w - 72, h - 72));
   }
@@ -241,7 +241,7 @@ class BookletBuilder {
     final g = page.graphics;
     final w = page.size.width;
     _fill(page, _ivory);
-    g.drawRectangle(brush: PdfSolidBrush(_lavender), bounds: Rect.fromLTWH(0, 0, w, 110));
+    g.drawRectangle(brush: PdfSolidBrush(_grey), bounds: Rect.fromLTWH(0, 0, w, 110));
     g.drawRectangle(brush: PdfSolidBrush(_gold), bounds: Rect.fromLTWH(0, 110, w, 3));
   }
 
@@ -250,7 +250,7 @@ class BookletBuilder {
     final g = page.graphics;
     final w = page.size.width, h = page.size.height;
     _fill(page, _ivory);
-    g.drawEllipse(Rect.fromLTWH(w / 2 - 190, h / 2 - 190, 380, 380), brush: PdfSolidBrush(_lavender));
+    g.drawEllipse(Rect.fromLTWH(w / 2 - 190, h / 2 - 190, 380, 380), brush: PdfSolidBrush(_grey));
     g.drawRectangle(brush: PdfSolidBrush(_gold), bounds: Rect.fromLTWH(0, 0, w, 6));
     g.drawRectangle(brush: PdfSolidBrush(_gold), bounds: Rect.fromLTWH(0, h - 6, w, 6));
   }
