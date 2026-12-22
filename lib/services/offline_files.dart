@@ -5,7 +5,7 @@ import 'file_store.dart';
 import 'offline.dart';
 import 'repository.dart';
 
-/// Garde en arrière-plan les paroles de tous les chants et tous les livrets sur l'appareil,
+/// Garde en arrière-plan les paroles et notes de départ de tous les chants et tous les livrets sur l'appareil,
 /// pour qu'ils s'ouvrent même sans internet (sans avoir à les ouvrir une première fois).
 class OfflineFiles {
   /// Fichiers déjà sur l'appareil / fichiers à garder.
@@ -20,6 +20,9 @@ class OfflineFiles {
         if (b.pdfPath != null) (Repository.bookletsBucket, b.pdfPath!),
       for (final s in songs)
         if (s.lyricsPdfPath != null) (Repository.lyricsBucket, s.lyricsPdfPath!),
+      // Notes de départ : petits fichiers, utiles en prestation.
+      for (final s in songs)
+        if (s.noteAudioPath != null) (Repository.notesBucket, s.noteAudioPath!),
     ];
     if (_running) {
       _next = (songs, booklets);

@@ -1067,7 +1067,7 @@ class _OfflineFilesStatus extends StatelessWidget {
           Expanded(
             child: Text(
               done
-                  ? 'Paroles et livrets disponibles sans internet'
+                  ? 'Paroles, notes et livrets disponibles sans internet'
                   : 'Copie pour consulter sans internet : $ready / $total',
               style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
