@@ -93,6 +93,7 @@ class _HomeScreenState extends State<HomeScreen> {
   _Tab _tab = _Tab.home;
   int? _categoryFilter;
   String _query = '';
+  final _search = TextEditingController();
 
   /// Dernière visite de l'onglet Chants sur ce téléphone (pour la pastille) et chants marqués « Nouveau ».
   DateTime? _songsSeenAt;
@@ -115,6 +116,7 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void dispose() {
     Badges.agenda.removeListener(_badgesChanged);
+    _search.dispose();
     super.dispose();
   }
 
@@ -420,7 +422,7 @@ class _HomeScreenState extends State<HomeScreen> {
     void select(int i) {
       setState(() {
         _tab = _tabs[i];
-        if (_tab == _Tab.songs && i != index) _categoryFilter = null;
+        if (_tab == _Tab.songs && i != index) _backToCategories();
       });
       if (_inSongs) _markSongsSeen();
     }
@@ -709,7 +711,57 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
         ]);
 
-    return RefreshIndicator(
+    final inList = category != null || searching;
+
+    final searchField = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: TextField(
+        controller: _search,
+        decoration: InputDecoration(
+          prefixIcon: const Icon(Icons.search_rounded),
+          hintText: category == null ? 'Rechercher un chant' : 'Rechercher dans ${category.name}',
+          suffixIcon: searching
+              ? IconButton(
+                  tooltip: 'Effacer',
+                  icon: const Icon(Icons.close_rounded),
+                  onPressed: () => setState(() {
+                    _search.clear();
+                    _query = '';
+                  }),
+                )
+              : null,
+        ),
+        onChanged: (v) => setState(() => _query = v.trim()),
+      ),
+    );
+
+    // Dans une catégorie ou une recherche : retour aux cases, toujours visible en haut.
+    final backBar = Padding(
+      padding: const EdgeInsets.fromLTRB(8, 4, 20, 4),
+      child: Row(children: [
+        IconButton(
+          tooltip: 'Toutes les catégories',
+          icon: const Icon(Icons.arrow_back_rounded),
+          onPressed: () => setState(_backToCategories),
+        ),
+        if (category != null) ...[
+          Container(
+            width: 12,
+            height: 12,
+            decoration: BoxDecoration(color: CategoryStyle.of(category.name).color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 10),
+        ],
+        Expanded(child: Text(category?.name ?? 'Recherche', style: theme.textTheme.titleLarge)),
+        if (inRehearsalView && _canEdit && rehearsal.isNotEmpty && !searching)
+          TextButton(onPressed: _clearRehearsal, child: const Text('Vider'))
+        else
+          Text('${songs.length + inLyrics.length}',
+              style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+      ]),
+    );
+
+    final list = RefreshIndicator(
       onRefresh: () async {
         setState(() => _nextWithSongs = _findNextWithSongs());
         await _load();
@@ -717,41 +769,7 @@ class _HomeScreenState extends State<HomeScreen> {
       child: ListView(padding: const EdgeInsets.only(bottom: 100), children: [
         ContentWidth(
           child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            _libraryHeader(),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: TextField(
-                decoration: InputDecoration(
-                  prefixIcon: const Icon(Icons.search_rounded),
-                  hintText: category == null ? 'Rechercher un chant' : 'Rechercher dans ${category.name}',
-                ),
-                onChanged: (v) => setState(() => _query = v.trim()),
-              ),
-            ),
-            if (category != null)
-              // Dans une catégorie : retour aux 4 cases.
-              Padding(
-                padding: const EdgeInsets.fromLTRB(8, 10, 20, 4),
-                child: Row(children: [
-                  IconButton(
-                    tooltip: 'Toutes les catégories',
-                    icon: const Icon(Icons.arrow_back_rounded),
-                    onPressed: () => setState(() => _categoryFilter = null),
-                  ),
-                  Container(
-                    width: 12,
-                    height: 12,
-                    decoration: BoxDecoration(color: CategoryStyle.of(category.name).color, shape: BoxShape.circle),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(child: Text(category.name, style: theme.textTheme.titleLarge)),
-                  if (inRehearsalView && _canEdit && rehearsal.isNotEmpty)
-                    TextButton(onPressed: _clearRehearsal, child: const Text('Vider'))
-                  else
-                    Text('${songs.length}', style: theme.textTheme.bodyMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
-                ]),
-              )
-            else if (!searching) ...[
+            if (!inList) ...[
               if (rehearsal.isNotEmpty || _canEdit)
                 // « En répète » sur toute la largeur, les catégories en dessous.
                 Padding(
@@ -804,7 +822,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 },
               ),
             ],
-            if (category != null || searching) ...[
+            if (inList) ...[
               const SizedBox(height: 6),
               if (songs.isEmpty && inLyrics.isEmpty)
                 EmptyState(
@@ -828,6 +846,31 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       ]),
     );
+
+    // Haut fixe (ne défile pas) ; la recherche garde sa place pour ne pas fermer le clavier.
+    // Retour du téléphone (Android) ou geste : revient aux catégories au lieu de quitter.
+    return PopScope(
+      canPop: !inList,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) setState(_backToCategories);
+      },
+      child: Column(children: [
+        ContentWidth(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            if (!inList) _libraryHeader() else const SizedBox(height: 12),
+            KeyedSubtree(key: const ValueKey('recherche'), child: searchField),
+            if (inList) backBar,
+          ]),
+        ),
+        Expanded(child: list),
+      ]),
+    );
+  }
+
+  void _backToCategories() {
+    _categoryFilter = null;
+    _search.clear();
+    _query = '';
   }
 
   // ---------- Livrets ----------
