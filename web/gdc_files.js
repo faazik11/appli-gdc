@@ -62,6 +62,36 @@ window.gdcFiles = {
     return { ratio: vp.height / vp.width, outline };
   },
 
+  // Liens internes des pages (sommaire cliquable) :
+  // [page, x, y, largeur, hauteur (fractions de la page, origine en haut à gauche), page visée].
+  async links(id) {
+    const doc = docs.get(id);
+    const out = [];
+    for (let i = 1; i <= doc.numPages; i++) {
+      try {
+        const page = await doc.getPage(i);
+        const vp = page.getViewport({ scale: 1 });
+        const anns = await page.getAnnotations({ intent: 'display' });
+        for (const a of anns) {
+          if (a.subtype !== 'Link' || !a.dest) continue;
+          try {
+            let dest = a.dest;
+            if (typeof dest === 'string') dest = await doc.getDestination(dest);
+            if (!Array.isArray(dest)) continue;
+            const target = typeof dest[0] === 'number' ? dest[0] : await doc.getPageIndex(dest[0]);
+            const [x1, y1, x2, y2] = vp.convertToViewportRectangle(a.rect);
+            const w = Math.abs(x2 - x1) / vp.width, h = Math.abs(y2 - y1) / vp.height;
+            // Un lien qui couvre presque toute la page (défaut de Word) gênerait la lecture.
+            if (target === i - 1 || w * h > 0.5) continue;
+            out.push([i - 1, Math.min(x1, x2) / vp.width, Math.min(y1, y2) / vp.height, w, h, target]);
+          } catch (e) {}
+        }
+        page.cleanup();
+      } catch (e) {}
+    }
+    return out;
+  },
+
   pageCount(id) {
     return docs.get(id)?.numPages ?? 0;
   },

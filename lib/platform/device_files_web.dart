@@ -1,9 +1,9 @@
 import 'dart:js_interop';
 import 'dart:typed_data';
 
-import 'device_files_io.dart' show OutlineEntry;
+import 'device_files_io.dart' show OutlineEntry, PageLink;
 
-export 'device_files_io.dart' show OutlineEntry;
+export 'device_files_io.dart' show OutlineEntry, PageLink;
 
 extension type _GdcFiles(JSObject _) implements JSObject {
   external JSPromise<JSUint8Array?> get(String key);
@@ -12,6 +12,7 @@ extension type _GdcFiles(JSObject _) implements JSObject {
   external int pageCount(int id);
   external JSPromise<_Info> info(int id);
   external JSPromise<JSUint8Array> render(int id, int index, int width);
+  external JSPromise<JSArray<JSArray<JSNumber>>> links(int id);
   external void close(int id);
   external String objectUrl(JSUint8Array bytes, String type);
   external JSPromise<JSBoolean> remove(String key);
@@ -107,6 +108,19 @@ class PageRenderer {
   }
 
   Future<Uint8List> render(int index, int width) async => (await _f.render(_id, index, width).toDart).toDart;
+
+  /// Liens internes (sommaire cliquable). Vide si la version de gdc_files.js en cache est ancienne.
+  Future<List<PageLink>> links() async {
+    try {
+      return [
+        for (final l in (await _f.links(_id).toDart).toDart)
+          if (l.toDart case [final p, final x, final y, final w, final h, final t])
+            (page: p.toDartInt, x: x.toDartDouble, y: y.toDartDouble, w: w.toDartDouble, h: h.toDartDouble, target: t.toDartInt),
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
 
   void close() => _f.close(_id);
 }

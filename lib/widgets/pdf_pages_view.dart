@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
 
 import '../services/page_images.dart';
+import 'linked_page.dart';
 
 /// Sommaire d'un PDF (signets) ; renvoie l'index de la page choisie.
 Future<int?> showOutline(BuildContext context, PageImages images) {
@@ -89,7 +90,12 @@ class PdfPagesViewState extends State<PdfPagesView> {
     }
     if (images.pages.isEmpty) return;
     final page = await showOutline(context, images);
-    if (page == null || !_scroll.hasClients) return;
+    if (page != null) goToPage(page);
+  }
+
+  /// Va directement à une page (sommaire, lien d'un titre).
+  void goToPage(int page) {
+    if (!_scroll.hasClients) return;
     _images?.focus = page;
     _scroll.jumpTo((page * _extent).clamp(0, _scroll.position.maxScrollExtent));
   }
@@ -138,9 +144,12 @@ class PdfPagesViewState extends State<PdfPagesView> {
                       color: Colors.white,
                       child: const Center(child: CircularProgressIndicator()),
                     )
-                  : ColoredBox(
-                      color: Colors.white,
-                      child: Image.memory(img, width: box.maxWidth, fit: BoxFit.contain, gaplessPlayback: true),
+                  : LinkedPage(
+                      image: img,
+                      ratio: images.ratio,
+                      links: images.linksOf(i),
+                      background: Colors.white,
+                      onLink: goToPage,
                     ),
             );
           },

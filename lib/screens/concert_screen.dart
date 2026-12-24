@@ -6,6 +6,7 @@ import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../services/page_images.dart';
+import '../widgets/linked_page.dart';
 import '../theme.dart';
 import '../widgets/pdf_pages_view.dart';
 import '../widgets/song_note.dart';
@@ -148,15 +149,20 @@ class _ConcertScreenState extends State<ConcertScreen> {
         }
         // Téléphone en paysage : la page prend toute la largeur et défile verticalement.
         final landscape = MediaQuery.orientationOf(context) == Orientation.landscape;
+        // Les titres du sommaire mènent directement au chant.
+        final page = LinkedPage(
+          image: img,
+          ratio: _images!.ratio,
+          links: _images!.linksOf(i),
+          onLink: (target) => _turn(target - _page),
+        );
         return GestureDetector(
           onTap: () => setState(() => _controls = !_controls),
           child: InteractiveViewer(
             maxScale: 4,
             child: landscape
-                ? SingleChildScrollView(
-                    child: Image.memory(img, width: double.infinity, fit: BoxFit.fitWidth, gaplessPlayback: true),
-                  )
-                : Center(child: Image.memory(img, fit: BoxFit.contain, gaplessPlayback: true)),
+                ? SingleChildScrollView(child: page)
+                : Center(child: page),
           ),
         );
       },
