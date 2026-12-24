@@ -9,7 +9,7 @@ import 'package:syncfusion_flutter_pdf/pdf.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('assemble couverture, sommaire, parties et chants', () async {
+  test('assemble programme, ouvertures de parties et chants, sans couverture', () async {
     await initializeDateFormatting('fr_FR');
     const songs = {
       'a': Song(id: 'a', title: 'Alléluia', categoryId: 1, lyricsPdfPath: 'alleluia'),
@@ -23,7 +23,7 @@ void main() {
       title: 'Mariage de Sarah et Karim',
       eventDate: DateTime(2026, 11, 14),
       parts: [
-        BookletPart(name: 'Entrée', songIds: ['a', 'd']),
+        BookletPart(name: '', songIds: ['a', 'd']),
         BookletPart(name: 'Méditation', songIds: ['b', 'c']),
       ],
       songsById: songs,
@@ -32,13 +32,17 @@ void main() {
     File('build/test_booklet.pdf').writeAsBytesSync(bytes);
 
     final doc = PdfDocument(inputBytes: bytes);
-    // couverture + sommaire + 2 pages de partie + 2 + 1 (sans PDF) + 1 + 1
-    expect(doc.pages.count, 9);
+    final pdfPages = [for (final f in ['alleluia', 'ave_maria', 'amazing_grace'])
+      PdfDocument(inputBytes: File('test/fixtures/$f.pdf').readAsBytesSync()).pages.count];
+    // 2 pages de programme + 2 ouvertures de partie + paroles + 1 page sans PDF
+    expect(doc.pages.count, 2 + 2 + pdfPages.reduce((a, b) => a + b) + 1);
     expect(doc.bookmarks.count, 2);
+    expect(doc.bookmarks[0].title, '1ère Partie');
     expect(doc.bookmarks[0].count, 2);
-    final toc = PdfTextExtractor(doc).extractText(startPageIndex: 1, endPageIndex: 1);
-    expect(toc, contains('Sommaire'));
-    expect(toc, contains('Amazing Grace'));
+    expect(doc.bookmarks[1].title, 'Méditation');
+    final program = PdfTextExtractor(doc).extractText(startPageIndex: 1, endPageIndex: 1);
+    expect(program, contains('2ème Partie'));
+    expect(program, contains('Amazing Grace'));
     doc.dispose();
   });
 }
