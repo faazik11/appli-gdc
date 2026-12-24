@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import '../platform/device_files.dart';
 import 'repository.dart';
 
-export '../platform/device_files.dart' show PageRenderer, openPageRenderer, localUrl, OutlineEntry, shrinkImage;
+export '../platform/device_files.dart' show PageRenderer, openPageRenderer, localUrl, OutlineEntry, PageLink, shrinkImage;
 
 /// Fichiers (paroles, livrets) téléchargés une fois puis gardés sur l'appareil.
 /// Le chemin d'un fichier change à chaque nouveau dépôt, donc une copie gardée reste à jour.

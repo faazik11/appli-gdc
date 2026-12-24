@@ -27,6 +27,10 @@ class PageImages extends ChangeNotifier {
   double ratio = 1.414;
   List<OutlineEntry> outline = const [];
 
+  /// Liens internes des pages (titres du sommaire qui mènent au chant).
+  List<PageLink> links = const [];
+  List<PageLink> linksOf(int page) => [for (final l in links) if (l.page == page) l];
+
   /// PDF brut, utilisé quand le rendu en images n'est pas disponible (applis mobiles pour l'instant).
   Uint8List? pdf;
   bool get fallback => pdf != null && pages.isEmpty && error == null && _done;
@@ -61,6 +65,8 @@ class PageImages extends ChangeNotifier {
       final (r, o) = await renderer.info();
       ratio = r;
       outline = o;
+      links = await renderer.links();
+      if (_disposed) return;
       pages = List.filled(renderer.pageCount, null);
       _done = true;
       notifyListeners();

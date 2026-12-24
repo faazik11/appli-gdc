@@ -60,9 +60,13 @@ Future<PageRenderer?> openPageRenderer(Uint8List pdf) async => null;
 
 typedef OutlineEntry = ({String title, int page, int depth});
 
+/// Lien interne d'une page : zone en fractions de la page (origine en haut à gauche) et page visée.
+typedef PageLink = ({int page, double x, double y, double w, double h, int target});
+
 abstract class PageRenderer {
   int get pageCount;
   Future<(double, List<OutlineEntry>)> info();
   Future<Uint8List> render(int index, int width);
+  Future<List<PageLink>> links();
   void close();
 }
