@@ -37,6 +37,8 @@ flutter:
   assets:
     - assets/fonts/Amiri-Regular.ttf
     - assets/fonts/Amiri-Bold.ttf
+    - assets/fonts/DMSerifDisplay-Regular.ttf
+    - assets/images/fond_livret.jpg
   fonts:
     - family: Poppins
       fonts:
