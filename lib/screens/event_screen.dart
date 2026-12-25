@@ -275,6 +275,14 @@ class _EventScreenState extends State<EventScreen> {
   String _name(String id) =>
       widget.members.where((m) => m.id == id).firstOrNull?.fullName ?? 'Ancien membre';
 
+  /// Prénom seul ; on ajoute l'initiale du nom si deux membres ont le même prénom.
+  String _firstName(String full) {
+    final parts = full.trim().split(RegExp(r'\s+'));
+    final first = parts.first;
+    final twins = widget.members.where((m) => m.fullName.trim().split(RegExp(r'\s+')).first == first).length;
+    return twins > 1 && parts.length > 1 ? '$first ${parts[1][0]}.' : first;
+  }
+
   List<Widget> _responseList(ThemeData theme) {
     final groups = [
       for (final (value, label, icon, color) in ResponseButtons.options)
@@ -303,7 +311,7 @@ class _EventScreenState extends State<EventScreen> {
           ),
           Wrap(spacing: 8, runSpacing: 8, children: [
             for (final n in names..sort())
-              Chip(avatar: Avatar(n, radius: 12), label: Text(n.isEmpty ? 'Sans nom' : n)),
+              Chip(label: Text(n.trim().isEmpty ? 'Sans nom' : _firstName(n))),
           ]),
         ],
     ];
