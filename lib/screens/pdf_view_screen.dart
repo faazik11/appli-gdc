@@ -44,7 +44,7 @@ class _PdfViewScreenState extends State<PdfViewScreen> {
         title: Text(widget.title),
         actions: [
           IconButton(
-            tooltip: 'Mode concert',
+            tooltip: 'Mode prestation',
             icon: const Icon(Icons.fullscreen_rounded),
             onPressed: () => Navigator.of(context).push(MaterialPageRoute(
               builder: (_) => ConcertScreen(title: widget.title, bucket: widget.bucket, path: widget.path, notes: widget.notes),
