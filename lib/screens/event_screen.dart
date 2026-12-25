@@ -223,7 +223,8 @@ class _EventScreenState extends State<EventScreen> {
     final links = widget.links;
     if (links == null) return const [];
     final booklet = links.booklet(_event.bookletId);
-    final songs = links.songsOf(_event);
+    // Un livret contient déjà les chants : on n'affiche pas leur liste en plus.
+    final songs = booklet == null ? links.songsOf(_event) : const <Song>[];
     if (booklet == null && songs.isEmpty) return const [];
     return [
       const SizedBox(height: 12),
@@ -250,7 +251,7 @@ class _EventScreenState extends State<EventScreen> {
                 FilledButton.icon(
                   style: FilledButton.styleFrom(backgroundColor: AppColors.gold, foregroundColor: AppColors.anthracite),
                   icon: const Icon(Icons.fullscreen_rounded),
-                  label: const Text('Concert'),
+                  label: const Text('Prestation'),
                   onPressed: () => links.openConcert(booklet),
                 ),
               ],

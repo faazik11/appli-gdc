@@ -446,7 +446,7 @@ class _HomeScreenState extends State<HomeScreen> with HidesDeleted {
     Navigator.of(context).pop();
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(failed == 0
-          ? 'Tout est gardé sur cet appareil : ${files.length} fichiers, livrets prêts pour le mode concert.'
+          ? 'Tout est gardé sur cet appareil : ${files.length} fichiers, livrets prêts pour le mode prestation.'
           : '${files.length - failed} fichiers gardés, $failed n\'ont pas pu être téléchargés.'),
     ));
   }

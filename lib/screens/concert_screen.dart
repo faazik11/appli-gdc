@@ -206,7 +206,7 @@ class _ConcertScreenState extends State<ConcertScreen> {
                       decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.6), borderRadius: BorderRadius.circular(30)),
                       child: Row(children: [
                         IconButton(
-                          tooltip: 'Quitter le mode concert',
+                          tooltip: 'Quitter le mode prestation',
                           color: Colors.white,
                           icon: const Icon(Icons.close_rounded),
                           onPressed: () => Navigator.pop(context),
