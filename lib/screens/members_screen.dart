@@ -23,6 +23,11 @@ class _MembersPanelState extends State<MembersPanel> {
 
   Future<List<Profile>> _fetch() => (widget.load ?? Repository.instance.profiles)();
 
+  Future<void> _setFunction(Profile p, MemberFunction f) async {
+    await Repository.instance.setFunction(p.id, f);
+    setState(() => _profiles = _fetch());
+  }
+
   Future<void> _setRole(Profile p, MemberRole role) async {
     await (widget.setRole ?? Repository.instance.setRole)(p.id, role);
     setState(() => _profiles = _fetch());
@@ -77,9 +82,20 @@ class _MembersPanelState extends State<MembersPanel> {
                   child: Card(
                     child: ListTile(
                       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-                      leading: Avatar(p.fullName),
+                      leading: PopupMenuButton<MemberFunction>(
+                        tooltip: 'Changer la fonction',
+                        onSelected: (f) => _setFunction(p, f),
+                        itemBuilder: (_) => [
+                          for (final f in MemberFunction.values)
+                            PopupMenuItem(
+                              value: f,
+                              child: Row(children: [FunctionAvatar(f, radius: 14), const SizedBox(width: 10), Text(functionLabel(f))]),
+                            ),
+                        ],
+                        child: FunctionAvatar(p.function),
+                      ),
                       title: Text(p.fullName.isEmpty ? 'Sans nom' : p.fullName),
-                      subtitle: Text(roleLabel(p.role)),
+                      subtitle: Text('${roleLabel(p.role)} · ${functionLabel(p.function)}'),
                       trailing: PopupMenuButton<MemberRole>(
                         tooltip: 'Changer le rôle',
                         icon: const Icon(Icons.manage_accounts_rounded),

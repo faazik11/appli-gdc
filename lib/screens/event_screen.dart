@@ -284,34 +284,43 @@ class _EventScreenState extends State<EventScreen> {
   }
 
   List<Widget> _responseList(ThemeData theme) {
+    Profile? member(String id) => widget.members.where((m) => m.id == id).firstOrNull;
     final groups = [
       for (final (value, label, icon, color) in ResponseButtons.options)
-        (label, icon, color, _event.participants.where((p) => p.response == value).map((p) => _name(p.profileId)).toList()),
+        (
+          label,
+          icon,
+          color,
+          <(String, MemberFunction?)>[for (final p in _event.participants.where((p) => p.response == value)) (_name(p.profileId), member(p.profileId)?.function)],
+        ),
       (
         'Sans réponse',
         Icons.hourglass_empty_rounded,
         theme.colorScheme.outline,
-        widget.members
-            .where((m) => _event.participantOf(m.id)?.response == null)
-            .map((m) => m.fullName)
-            .toList(),
+        <(String, MemberFunction?)>[
+          for (final m in widget.members.where((m) => _event.participantOf(m.id)?.response == null))
+            (m.fullName, m.function),
+        ],
       ),
     ];
     return [
       const SizedBox(height: 8),
-      for (final (label, icon, color, names) in groups)
-        if (names.isNotEmpty) ...[
+      for (final (label, icon, color, people) in groups)
+        if (people.isNotEmpty) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
             child: Row(children: [
               Icon(icon, size: 18, color: color),
               const SizedBox(width: 6),
-              Text('$label (${names.length})', style: theme.textTheme.titleSmall),
+              Text('$label (${people.length})', style: theme.textTheme.titleSmall),
             ]),
           ),
           Wrap(spacing: 8, runSpacing: 8, children: [
-            for (final n in names..sort())
-              Chip(label: Text(n.trim().isEmpty ? 'Sans nom' : _firstName(n))),
+            for (final (n, f) in people..sort((a, b) => a.$1.compareTo(b.$1)))
+              Chip(
+                avatar: FunctionAvatar(f, radius: 12),
+                label: Text(n.trim().isEmpty ? 'Sans nom' : _firstName(n)),
+              ),
           ]),
         ],
     ];

@@ -37,13 +37,28 @@ String roleLabel(MemberRole role) => switch (role) {
       MemberRole.enAttente => 'En attente',
     };
 
+/// Fonction dans le groupe : donne l'icône de la pastille du membre.
+enum MemberFunction { chant, percussion, responsable, sono }
+
+String functionLabel(MemberFunction f) => switch (f) {
+      MemberFunction.chant => 'Chanteur',
+      MemberFunction.percussion => 'Percussionniste',
+      MemberFunction.responsable => 'Responsable',
+      MemberFunction.sono => 'Sono',
+    };
+
+MemberFunction functionFromDb(String? v) =>
+    MemberFunction.values.where((f) => f.name == v).firstOrNull ?? MemberFunction.chant;
+
 class Profile {
   final String id;
   final String fullName;
   final MemberRole role;
+  final MemberFunction function;
   final DateTime? createdAt;
 
-  const Profile({required this.id, required this.fullName, required this.role, this.createdAt});
+  const Profile(
+      {required this.id, required this.fullName, required this.role, this.function = MemberFunction.chant, this.createdAt});
 
   /// Inscrit depuis moins d'un mois : l'appli lui montre l'accueil des nouveaux.
   bool get isNew => createdAt != null && DateTime.now().difference(createdAt!).inDays < 30;
@@ -62,6 +77,7 @@ class Profile {
         id: m['id'] as String,
         fullName: m['full_name'] as String? ?? '',
         role: roleFromDb(m['role'] as String),
+        function: functionFromDb(m['fonction'] as String?),
         createdAt: DateTime.tryParse(m['created_at'] as String? ?? ''),
       );
 }
