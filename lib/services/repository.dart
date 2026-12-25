@@ -52,6 +52,9 @@ class Repository {
   Future<void> setRole(String profileId, MemberRole role) =>
       _db.from('profiles').update({'role': roleToDb(role)}).eq('id', profileId);
 
+  Future<void> setFunction(String profileId, MemberFunction f) =>
+      _db.from('profiles').update({'fonction': f.name}).eq('id', profileId);
+
   Future<List<Category>> categories() async {
     final rows = await Offline.rows('categories', () => _db.from('categories').select().order('position'));
     return rows.map(Category.fromMap).toList();

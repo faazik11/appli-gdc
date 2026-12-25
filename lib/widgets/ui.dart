@@ -322,6 +322,31 @@ class AppLogo extends StatelessWidget {
       );
 }
 
+/// Pastille dorée avec l'icône de la fonction du membre (chant, percussion, responsable, sono).
+class FunctionAvatar extends StatelessWidget {
+  final MemberFunction? function;
+  final double radius;
+
+  const FunctionAvatar(this.function, {super.key, this.radius = 20});
+
+  @override
+  Widget build(BuildContext context) {
+    final size = radius * 1.1;
+    return CircleAvatar(
+      radius: radius,
+      backgroundColor: AppColors.gold,
+      foregroundColor: AppColors.anthracite,
+      child: switch (function) {
+        MemberFunction.percussion => FaIcon(FontAwesomeIcons.drum, size: size * 0.9, color: AppColors.anthracite),
+        MemberFunction.responsable => Icon(Icons.star_rounded, size: size),
+        MemberFunction.sono => Icon(Icons.speaker_rounded, size: size),
+        MemberFunction.chant => Icon(Icons.mic_rounded, size: size),
+        null => Icon(Icons.person_rounded, size: size),
+      },
+    );
+  }
+}
+
 class Avatar extends StatelessWidget {
   final String name;
   final double radius;
