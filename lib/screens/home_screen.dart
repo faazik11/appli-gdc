@@ -201,8 +201,8 @@ class _HomeScreenState extends State<HomeScreen> with HidesDeleted {
 
   bool get _canEdit => widget.profile.isEditor;
   List<Category> get _songCategories => _data.categories.where((c) => !c.isBooklets).toList();
-  /// Ordre des cases voulu par Rayan : Arabe, Français / Mariage, International.
-  static const _gridOrder = ['Chants Arabe', 'Chants Français', 'Chants Mariage', 'Chants International'];
+  /// Ordre des cases voulu par Rayan : Arabe, Français / Mariage, International / Dou^a.
+  static const _gridOrder = ['Chants Arabe', 'Chants Français', 'Chants Mariage', 'Chants International', 'دعاء Dou^a'];
   List<Category> get _gridCategories {
     int rank(Category c) {
       final i = _gridOrder.indexOf(c.name);
@@ -859,21 +859,30 @@ class _HomeScreenState extends State<HomeScreen> with HidesDeleted {
                 ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                child: GridView(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: columns, mainAxisSpacing: 12, crossAxisSpacing: 12, mainAxisExtent: 116),
-                  children: [
-                    for (final c in _gridCategories)
-                      CategoryCard(
+                child: Builder(builder: (context) {
+                  final cats = _gridCategories;
+                  Widget card(Category c) => CategoryCard(
                         name: c.name,
                         count: _data.songs.where((s) => s.categoryId == c.id).length,
                         countLabel: 'chants',
                         onTap: () => setState(() => _categoryFilter = c.id),
-                      ),
-                  ],
-                ),
+                      );
+                  // Case seule sur la dernière ligne : elle prend toute la largeur.
+                  final lone = cats.length % columns == 1 && columns > 1 ? cats.removeLast() : null;
+                  return Column(children: [
+                    GridView(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: columns, mainAxisSpacing: 12, crossAxisSpacing: 12, mainAxisExtent: 116),
+                      children: [for (final c in cats) card(c)],
+                    ),
+                    if (lone != null) Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: SizedBox(height: 96, child: card(lone)),
+                    ),
+                  ]);
+                }),
               ),
               if (_newSongIds.isNotEmpty) ...[
                 SectionHeader(_newSongIds.length == 1 ? 'Nouveau chant' : 'Nouveaux chants'),
