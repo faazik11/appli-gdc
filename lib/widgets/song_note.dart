@@ -6,6 +6,7 @@ import 'package:just_audio/just_audio.dart';
 
 import '../models.dart';
 import '../platform/recorder.dart';
+import '../screens/import_audio_screen.dart' show pickAudio;
 import '../services/file_store.dart';
 import '../services/repository.dart';
 import '../services/workshop.dart';
@@ -66,6 +67,9 @@ class _SongNoteSheetState extends State<_SongNoteSheet> {
   String? _path;
   String _mime = 'audio/webm';
   Uint8List? _take;
+  /// Prise venant d'un fichier du téléphone (et sa durée, si le lecteur la donne).
+  bool _imported = false;
+  Duration? _importedLength;
   double _level = 0;
   bool _playing = false;
   String? _error;
@@ -142,6 +146,22 @@ class _SongNoteSheetState extends State<_SongNoteSheet> {
     });
   }
 
+  /// Prend un fichier son du téléphone à la place d'un enregistrement au micro.
+  Future<void> _import() async {
+    await _player.stop();
+    if (!mounted) return;
+    final a = await pickAudio(context);
+    if (a == null || !mounted) return;
+    setState(() {
+      _take = a.bytes;
+      _mime = a.type;
+      _imported = true;
+      _importedLength = a.seconds == null ? null : Duration(seconds: a.seconds!);
+      _mode = _Mode.review;
+      _error = null;
+    });
+  }
+
   Future<void> _stop() async {
     _ticker?.cancel();
     _watch.stop();
@@ -151,6 +171,7 @@ class _SongNoteSheetState extends State<_SongNoteSheet> {
     setState(() {
       _level = 0;
       _take = bytes;
+      _imported = false;
       _mode = bytes == null ? _Mode.ready : _Mode.review;
       _error = bytes == null ? 'L\'enregistrement est vide, réessaie.' : null;
     });
@@ -161,7 +182,7 @@ class _SongNoteSheetState extends State<_SongNoteSheet> {
     setState(() => _mode = _Mode.saving);
     final repo = Repository.instance;
     final type = _mime.split(';').first;
-    final ext = type.contains('mp4') ? 'm4a' : (type.contains('ogg') ? 'ogg' : 'webm');
+    final ext = audioExtensionOf(type);
     try {
       final path = await repo.upload(Repository.notesBucket, 'note_${widget.songId}.$ext', _take!, type);
       await repo.setSongNote(widget.songId, path);
@@ -246,14 +267,19 @@ class _SongNoteSheetState extends State<_SongNoteSheet> {
           Text(_playing ? 'Lecture…' : 'Touche pour écouter la note', style: label),
           if (widget.canEdit) ...[
             const SizedBox(height: 24),
-            Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+            Wrap(alignment: WrapAlignment.center, spacing: 8, runSpacing: 8, children: [
               OutlinedButton.icon(
                 style: white,
                 onPressed: Recorder.supported ? _start : null,
                 icon: const Icon(Icons.mic_rounded),
                 label: const Text('Modifier'),
               ),
-              const SizedBox(width: 12),
+              OutlinedButton.icon(
+                style: white,
+                onPressed: _import,
+                icon: const Icon(Icons.upload_file_rounded),
+                label: const Text('Importer'),
+              ),
               TextButton.icon(
                 style: TextButton.styleFrom(foregroundColor: Colors.white70),
                 onPressed: _delete,
@@ -293,6 +319,15 @@ class _SongNoteSheetState extends State<_SongNoteSheet> {
             textAlign: TextAlign.center,
             style: label,
           ),
+          if (_mode == _Mode.ready) ...[
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+              style: white,
+              onPressed: _import,
+              icon: const Icon(Icons.upload_file_rounded),
+              label: const Text('Importer un fichier son'),
+            ),
+          ],
           if (_mode == _Mode.ready && _path != null) ...[
             const SizedBox(height: 12),
             TextButton(
@@ -310,7 +345,11 @@ class _SongNoteSheetState extends State<_SongNoteSheet> {
             onPressed: _mode == _Mode.saving ? null : () => _play(_takeUrl),
           ),
           const SizedBox(height: 10),
-          Text('Réécoute avant de valider (${_clock(_watch.elapsed)})', style: label),
+          Text(
+              _imported && _importedLength == null
+                  ? 'Réécoute avant de valider'
+                  : 'Réécoute avant de valider (${_clock(_imported ? _importedLength! : _watch.elapsed)})',
+              style: label),
           const SizedBox(height: 24),
           if (_mode == _Mode.saving)
             const CircularProgressIndicator(color: AppColors.gold)
@@ -322,6 +361,7 @@ class _SongNoteSheetState extends State<_SongNoteSheet> {
                   await _player.stop();
                   setState(() {
                     _take = null;
+                    _imported = false;
                     _mode = _Mode.ready;
                     _watch.reset();
                   });
