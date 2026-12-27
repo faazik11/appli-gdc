@@ -149,6 +149,7 @@ ThemeData buildTheme(Brightness brightness) {
 }
 
 /// Couleur et icône propres à chaque catégorie.
+/// Icône Dou^a (mains levées) : police maison assets/fonts/GdcIcons.ttf, voir tool/icone_doua.py.
 class CategoryStyle {
   final IconData icon;
   final List<Color> colors;
@@ -171,7 +172,7 @@ class CategoryStyle {
         'Chants International' => const CategoryStyle(
             Icons.public_rounded, [Color(0xFF6B3A06)], 'Du monde entier'),
         'دعاء Dou^a' => const CategoryStyle(
-            Icons.volunteer_activism_rounded, [Color(0xFF3B1E5C)], 'Invocations'),
+            IconData(0xE001, fontFamily: 'GdcIcons'), [Color(0xFF3B1E5C)], 'Invocations'),
         'En répète' => const CategoryStyle(
             Icons.playlist_play_rounded, [AppColors.anthracite], 'Chants travaillés en ce moment'),
         'Livrets' => const CategoryStyle(

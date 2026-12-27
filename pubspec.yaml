@@ -49,6 +49,9 @@ flutter:
           weight: 600
         - asset: assets/fonts/Poppins-Bold.ttf
           weight: 700
+    - family: GdcIcons
+      fonts:
+        - asset: assets/fonts/GdcIcons.ttf
     - family: DMSerifDisplay
       fonts:
         - asset: assets/fonts/DMSerifDisplay-Regular.ttf
