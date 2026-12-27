@@ -24,6 +24,11 @@ class BookletBuilder {
   static final _cream = PdfColor(251, 243, 226);
 
   /// Charge le PDF de paroles d'un chant à partir de son chemin de stockage.
+  /// Titre tel qu'il est dessiné : sans les marques de direction invisibles (U+200E, U+200F…)
+  /// que la police Amiri affiche comme un petit trait fléché. Le sommaire du PDF garde le
+  /// titre exact, car le mode concert s'en sert pour retrouver la note du chant.
+  static String _shown(String title) => title.replaceAll(RegExp('[\u200E\u200F\u202A-\u202E\u2066-\u2069]'), '').trim();
+
   final Future<Uint8List> Function(String path) loadLyricsPdf;
   BookletBuilder(this.loadLyricsPdf);
 
@@ -108,7 +113,7 @@ class BookletBuilder {
           // Pas de PDF : page avec le titre seul, pour garder la place dans le livret.
           final page = newPage(_a4);
           _paper(page);
-          _text(page, song.title, font(26), 90, PdfColor(170, 20, 30));
+          _text(page, _shown(song.title), font(26), 90, PdfColor(170, 20, 30));
           _text(page, '(paroles à ajouter)', font(15, bold: false), 140, _goldTextDeep);
           songPages[song] = page;
           numberedPages.add(page);
@@ -175,10 +180,10 @@ class BookletBuilder {
       final size = row >= 70 ? 28.0 : 23.0;
       for (var k = 0; k < songs.length; k++) {
         final y = top + k * row;
-        final titleFont = _fitting(songs[k].title, w - 110, size, (s) => font(s));
+        final titleFont = _fitting(_shown(songs[k].title), w - 110, size, (s) => font(s));
         final h = titleFont.height;
         final ty = y + (row - 22 - h) / 2;
-        _text(page, songs[k].title, titleFont, ty, _goldText, shadow: true);
+        _text(page, _shown(songs[k].title), titleFont, ty, _goldText, shadow: true);
         if (k < songs.length - 1) _separator(page, y + row - 10);
         final target = songPages[songs[k]];
         if (target != null) {
