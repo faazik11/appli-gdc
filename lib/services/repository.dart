@@ -61,7 +61,7 @@ class Repository {
   }
 
   Future<List<Song>> songs() async {
-    final rows = await Offline.rows('chants', () => _db.from('songs').select().order('title'));
+    final rows = await Offline.rows('chants', () => _db.from('songs').select().order('title', ascending: true));
     return rows.map(Song.fromMap).toList();
   }
 
