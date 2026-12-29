@@ -86,7 +86,7 @@ class SupabaseTasks implements TasksBackend {
   @override
   Future<List<TaskMessage>> messages(String taskId) async {
     final rows = await Offline.rows('tache-$taskId',
-        () => _db.from('task_messages').select().eq('task_id', taskId).order('created_at'));
+        () => _db.from('task_messages').select().eq('task_id', taskId).order('created_at', ascending: true));
     return rows.map(TaskMessage.fromMap).toList();
   }
 
