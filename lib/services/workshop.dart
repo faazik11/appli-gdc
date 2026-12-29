@@ -94,7 +94,7 @@ class SupabaseWork implements WorkBackend {
 
   @override
   Future<List<EquipmentCategory>> equipmentCategories() async {
-    final rows = await Offline.rows('categories-materiel', () => _db.from('equipment_categories').select().order('name'));
+    final rows = await Offline.rows('categories-materiel', () => _db.from('equipment_categories').select().order('name', ascending: true));
     return rows.map(EquipmentCategory.fromMap).toList();
   }
 
@@ -113,7 +113,7 @@ class SupabaseWork implements WorkBackend {
 
   @override
   Future<List<EquipmentItem>> equipment() async {
-    final rows = await Offline.rows('materiel', () => _db.from('equipment').select().order('name'));
+    final rows = await Offline.rows('materiel', () => _db.from('equipment').select().order('name', ascending: true));
     return rows.map(EquipmentItem.fromMap).toList();
   }
 
@@ -180,7 +180,7 @@ class SupabaseWork implements WorkBackend {
 
   @override
   Future<List<Outfit>> outfits() async {
-    final rows = await Offline.rows('tenues', () => _db.from('outfits').select('*, outfit_items(*, garments(*))').order('name'));
+    final rows = await Offline.rows('tenues', () => _db.from('outfits').select('*, outfit_items(*, garments(*))').order('name', ascending: true));
     return rows.map(Outfit.fromMap).toList();
   }
 
@@ -222,7 +222,7 @@ class SupabaseWork implements WorkBackend {
 
   @override
   Future<List<Garment>> garments() async {
-    final rows = await Offline.rows('vetements', () => _db.from('garments').select().order('name'));
+    final rows = await Offline.rows('vetements', () => _db.from('garments').select().order('name', ascending: true));
     return rows.map(Garment.fromMap).toList();
   }
 

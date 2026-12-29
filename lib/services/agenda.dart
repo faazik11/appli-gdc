@@ -35,7 +35,7 @@ class SupabaseAgenda implements AgendaBackend {
   @override
   Future<List<ChoirEvent>> events() async {
     final r = await Future.wait<dynamic>([
-      Offline.rows('evenements', () => _db.from('events').select('*, event_participants(*)').order('starts_at')),
+      Offline.rows('evenements', () => _db.from('events').select('*, event_participants(*)').order('starts_at', ascending: true)),
       Offline.rows('totaux', () async => await _db.rpc('event_counts') as List),
       Offline.rows('reponses', () async => await _db.rpc('event_responses') as List),
     ]);
@@ -67,7 +67,7 @@ class SupabaseAgenda implements AgendaBackend {
 
   @override
   Future<List<Profile>> members() async {
-    final rows = await Offline.rows('membres', () => _db.from('profiles').select().neq('role', 'en_attente').order('full_name'));
+    final rows = await Offline.rows('membres', () => _db.from('profiles').select().neq('role', 'en_attente').order('full_name', ascending: true));
     return rows.map(Profile.fromMap).toList();
   }
 

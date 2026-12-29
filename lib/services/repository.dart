@@ -45,7 +45,7 @@ class Repository {
   }
 
   Future<List<Profile>> profiles() async {
-    final rows = await Offline.rows('profils', () => _db.from('profiles').select().order('full_name'));
+    final rows = await Offline.rows('profils', () => _db.from('profiles').select().order('full_name', ascending: true));
     return rows.map(Profile.fromMap).toList();
   }
 
@@ -56,7 +56,7 @@ class Repository {
       _db.from('profiles').update({'fonction': f.name}).eq('id', profileId);
 
   Future<List<Category>> categories() async {
-    final rows = await Offline.rows('categories', () => _db.from('categories').select().order('position'));
+    final rows = await Offline.rows('categories', () => _db.from('categories').select().order('position', ascending: true));
     return rows.map(Category.fromMap).toList();
   }
 
