@@ -864,7 +864,7 @@ class _HomeScreenState extends State<HomeScreen> with HidesDeleted {
                   Widget card(Category c) => CategoryCard(
                         name: c.name,
                         count: _data.songs.where((s) => s.categoryId == c.id).length,
-                        countLabel: 'chants',
+                        countLabel: c.name.contains('Dou^a') ? 'dou^a' : 'chants',
                         onTap: () => setState(() => _categoryFilter = c.id),
                       );
                   // Case seule sur la dernière ligne : elle prend toute la largeur.
