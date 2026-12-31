@@ -13,6 +13,9 @@ void main() {
     // Le 10 et le 20 du mois prochain : toujours dans le même mois, toujours à venir.
     final a = DateTime(now.year, now.month + 1, 10, 18);
     final b = DateTime(now.year, now.month + 1, 20, 20);
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     final responses = <EventResponse>[];
     await tester.pumpWidget(MaterialApp(
       theme: buildTheme(Brightness.light),
@@ -40,6 +43,14 @@ void main() {
     await tester.tap(find.byTooltip('Mois précédent'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('20'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mariage'), findsNothing);
+    // Glisser la carte vers la droite ramène à l'événement précédent (le Mariage).
+    await tester.fling(find.text('Répétition').last, const Offset(300, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('Mariage'), findsOneWidget);
+    // Et vers la gauche, à la répétition suivante.
+    await tester.fling(find.text('Mariage'), const Offset(-300, 0), 1000);
     await tester.pumpAndSettle();
     expect(find.text('Mariage'), findsNothing);
   });
