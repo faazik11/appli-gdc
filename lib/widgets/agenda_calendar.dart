@@ -35,6 +35,21 @@ class _AgendaCalendarState extends State<AgendaCalendar> {
     _month = DateTime(_selected.year, _selected.month);
   }
 
+  /// Glisser la carte du bas : jour d'événement suivant (+1) ou précédent (-1), le mois suit.
+  void _step(List<DateTime> days, int dir) {
+    final target = dir > 0
+        ? days.where((d) => d.isAfter(_selected)).firstOrNull
+        : days.where((d) => d.isBefore(_selected)).lastOrNull;
+    if (target == null) return;
+    setState(() {
+      _dir = dir;
+      _selected = target;
+      _month = DateTime(target.year, target.month);
+    });
+  }
+
+  int _dir = 1;
+
   void _shift(int months) => setState(() => _month = DateTime(_month.year, _month.month + months));
 
   @override
@@ -90,6 +105,7 @@ class _AgendaCalendarState extends State<AgendaCalendar> {
     }
 
     final dayEvents = byDay[_selected] ?? const [];
+    final days = byDay.keys.toList()..sort();
     Widget legend(Color c, String label) => Row(mainAxisSize: MainAxisSize.min, children: [
           Container(width: 10, height: 10, decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(3))),
           const SizedBox(width: 5),
@@ -149,26 +165,53 @@ class _AgendaCalendarState extends State<AgendaCalendar> {
           ),
         ),
       ),
-      if (dayEvents.isEmpty)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-          child: Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text('Rien de prévu ce jour.', style: theme.textTheme.bodyMedium?.copyWith(color: muted)),
-            ),
+      GestureDetector(
+        // Glisser vers la gauche : événement suivant ; vers la droite : précédent.
+        onHorizontalDragEnd: (d) {
+          final v = d.primaryVelocity ?? 0;
+          if (v.abs() > 150) _step(days, v < 0 ? 1 : -1);
+        },
+        child: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 220),
+          transitionBuilder: (child, anim) {
+            final incoming = child.key == ValueKey(_selected);
+            final from = Offset((incoming ? 0.25 : -0.25) * _dir, 0);
+            return FadeTransition(
+              opacity: anim,
+              child: SlideTransition(position: Tween(begin: from, end: Offset.zero).animate(anim), child: child),
+            );
+          },
+          child: Column(
+            key: ValueKey(_selected),
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (dayEvents.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                  child: Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Text('Rien de prévu ce jour.', style: theme.textTheme.bodyMedium?.copyWith(color: muted)),
+                    ),
+                  ),
+                ),
+              for (final e in dayEvents)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                  child: EventCard(
+                    event: e,
+                    myId: widget.myId,
+                    onTap: () => widget.onOpen(e),
+                    onRespond: e.isUpcoming ? (r) => widget.onRespond(e, r) : null,
+                  ),
+                ),
+              if (days.length > 1)
+                Text('Glisse la carte sur le côté pour voir l\'événement suivant',
+                    textAlign: TextAlign.center, style: theme.textTheme.bodySmall?.copyWith(color: muted)),
+            ],
           ),
         ),
-      for (final e in dayEvents)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-          child: EventCard(
-            event: e,
-            myId: widget.myId,
-            onTap: () => widget.onOpen(e),
-            onRespond: e.isUpcoming ? (r) => widget.onRespond(e, r) : null,
-          ),
-        ),
+      ),
     ]);
   }
 }
