@@ -5,6 +5,7 @@ import '../services/agenda.dart';
 import '../services/errors.dart';
 import '../services/workshop.dart';
 import '../theme.dart';
+import '../widgets/agenda_calendar.dart';
 import '../widgets/event_widgets.dart';
 import '../widgets/library_links.dart';
 import '../widgets/prestation_history.dart';
@@ -70,6 +71,8 @@ class _AgendaPanelState extends State<AgendaPanel> with HidesDeleted {
   String? _error;
   _View _view = _View.upcoming;
   EventKind? _pastKind;
+  /// « À venir » : calendrier du mois (par défaut) ou liste.
+  bool _calendar = true;
 
   bool get _canEdit => widget.profile.isEditor;
 
@@ -213,7 +216,35 @@ class _AgendaPanelState extends State<AgendaPanel> with HidesDeleted {
               ),
               const SizedBox(height: 14),
               ...switch (_view) {
-                _View.upcoming => _eventList(data, data.upcoming, upcoming: true),
+                _View.upcoming => [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                    child: Wrap(alignment: WrapAlignment.end, spacing: 8, children: [
+                      for (final (cal, label, icon) in [
+                        (true, 'Calendrier', Icons.calendar_month_rounded),
+                        (false, 'Liste', Icons.view_agenda_rounded),
+                      ])
+                        ChoiceChip(
+                          avatar: Icon(icon, size: 18),
+                          showCheckmark: false,
+                          label: Text(label),
+                          selected: _calendar == cal,
+                          onSelected: (_) => setState(() => _calendar = cal),
+                        ),
+                    ]),
+                  ),
+                  if (_calendar)
+                    AgendaCalendar(
+                      events: data.events,
+                      myId: widget.profile.id,
+                      onOpen: (e) async {
+                        if (await openEvent(context, widget.backend, widget.profile, e, data, widget.links, widget.work)) _load();
+                      },
+                      onRespond: _respond,
+                    )
+                  else
+                    ..._eventList(data, data.upcoming, upcoming: true),
+                ],
                 _View.past => [
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
