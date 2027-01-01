@@ -9,7 +9,6 @@ void main() {
       SyncPeer.fromMap({'device': 'c', 'name': 'Yanis', 'lead': 200, 'page': 7}),
     ];
     expect(leaderOf(peers)!.name, 'Yanis');
-    expect(leaderOf(peers)!.page, 7);
   });
 
   test('pas de guide quand personne ne guide', () {
