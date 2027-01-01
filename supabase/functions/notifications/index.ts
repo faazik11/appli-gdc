@@ -1,5 +1,5 @@
 // Envoi des notifications sur les téléphones (Web Push).
-// Appelé par la base : nouvel événement, nouvelle annonce, nouveau chant (au choix), tâches, et toutes les 15 minutes pour les rappels.
+// Appelé par la base : nouvel événement, nouvelle annonce, nouveau chant (au choix), tâches, désengagement d'une prestation, et toutes les 15 minutes pour les rappels.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 
@@ -153,6 +153,22 @@ async function onTaskMessage(id: string) {
   });
 }
 
+/** Quelqu'un passe de « Présent » à « Absent » / « Peut-être » pour une prestation : prévient les admins. */
+async function onDesengagement(eventId: string, profileId: string, response: string) {
+  const { data: e } = await db.from("events").select("*").eq("id", eventId).single();
+  if (!e) return 0;
+  const { data: admins } = await db.from("profiles").select("id").eq("role", "admin");
+  const who = (admins ?? []).map((a) => a.id).filter((id) => id !== profileId);
+  const { data: pr } = await db.from("profiles").select("full_name").eq("id", profileId).single();
+  const name = (pr?.full_name as string | undefined)?.trim() || "Quelqu'un";
+  const start = new Date(e.starts_at);
+  return send(who, {
+    title: response === "absent" ? `${name} s'est désengagé(e)` : `${name} n'est plus sûr(e) de venir`,
+    body: `${eventName(e)} · ${dayLabel(start)} à ${timeLabel(start)} : avait dit « Présent », met maintenant « ${response === "absent" ? "Absent" : "Peut-être"} ».`,
+    tag: `desengagement-${e.id}-${profileId}`,
+  });
+}
+
 /** Veille de la date limite, à 18 h : rappel à ceux qui n'ont pas encore répondu. */
 async function taskReminders(tomorrow: string) {
   const { data: tasks } = await db.from("tasks").select("*, task_assignees(profile_id, status)").eq("due_date", tomorrow);
@@ -241,6 +257,7 @@ Deno.serve(async (req) => {
   else if (p.type === "task" && p.task_id && p.profile_id) sent = await onTask(p.task_id, p.profile_id);
   else if (p.type === "task_status" && p.task_id && p.profile_id) sent = await onTaskStatus(p.task_id, p.profile_id);
   else if (p.type === "task_message" && p.id) sent = await onTaskMessage(p.id);
+  else if (p.type === "desengagement" && p.event_id && p.profile_id) sent = await onDesengagement(p.event_id, p.profile_id, p.response);
   else if (p.type === "reminders") sent = await reminders(p.force === true);
   else if (p.type === "test" && p.profile_id) {
     sent = await send([p.profile_id], { title: "Notifications activées", body: "Tu recevras les rappels du Groupe de Chant Narbonne." });
