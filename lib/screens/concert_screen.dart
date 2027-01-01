@@ -304,7 +304,7 @@ class _ConcertScreenState extends State<ConcertScreen> {
                     },
                   ),
                 ] else if (other != null) ...[
-                  Text('${other.name} guide les paroles (page ${other.page + 1}).'),
+                  Text('${other.name} guide les paroles${sync.leaderPage == null ? '' : ' (page ${sync.leaderPage! + 1})'}.'),
                   const SizedBox(height: 12),
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
